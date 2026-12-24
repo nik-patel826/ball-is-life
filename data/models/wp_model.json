@@ -1,0 +1,83 @@
+{
+  "coef": [
+    0.10595382429056988,
+    0.10765856820870992,
+    -0.03341835013361772,
+    0.028831517582291865
+  ],
+  "intercept": 0.00307503006825618,
+  "features": [
+    "margin / sqrt(frac_left + 0.005)",
+    "home_spread * sqrt(frac_left)",
+    "margin",
+    "home_spread"
+  ],
+  "trained_on": "2016-2025",
+  "tested_on": 2026,
+  "test_plays": 638961,
+  "brier": 0.1433,
+  "brier_last5min": 0.0596,
+  "pregame_pick_accuracy": 0.687,
+  "calibration": [
+    {
+      "bin": "0-10%",
+      "predicted": 0.034,
+      "actual": 0.028,
+      "plays": 85339
+    },
+    {
+      "bin": "10-20%",
+      "predicted": 0.15,
+      "actual": 0.177,
+      "plays": 48215
+    },
+    {
+      "bin": "20-30%",
+      "predicted": 0.25,
+      "actual": 0.269,
+      "plays": 48062
+    },
+    {
+      "bin": "30-40%",
+      "predicted": 0.349,
+      "actual": 0.383,
+      "plays": 47257
+    },
+    {
+      "bin": "40-50%",
+      "predicted": 0.45,
+      "actual": 0.484,
+      "plays": 45492
+    },
+    {
+      "bin": "50-60%",
+      "predicted": 0.551,
+      "actual": 0.554,
+      "plays": 48124
+    },
+    {
+      "bin": "60-70%",
+      "predicted": 0.651,
+      "actual": 0.642,
+      "plays": 54182
+    },
+    {
+      "bin": "70-80%",
+      "predicted": 0.751,
+      "actual": 0.728,
+      "plays": 64794
+    },
+    {
+      "bin": "80-90%",
+      "predicted": 0.85,
+      "actual": 0.825,
+      "plays": 71773
+    },
+    {
+      "bin": "90-100%",
+      "predicted": 0.966,
+      "actual": 0.976,
+      "plays": 125723
+    }
+  ]
+}

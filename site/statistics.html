@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics · The Clinik</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">The Clinik <span class="by">by Nikunj Patel</span></a>
+    <nav>
+      <a href="statistics.html" class="active">Statistics</a>
+      <a href="schedule.html">Schedule</a>
+      <a href="glossary.html">Glossary</a>
+      <!-- Future pages go here -->
+    </nav>
+    <!-- Nik's headshot (artist's logo, img/headshot.svg), like his profile picture; opens his X (Twitter) -->
+    <a class="me" href="https://x.com/numberswithnik" target="_blank" rel="noopener" aria-label="Numbers with Nik on X (Twitter)" title="@numberswithnik on X">
+      <img src="img/headshot.svg" alt="" width="40" height="40">
+    </a>
+  </header>
+
+  <main>
+    <section class="page-head">
+      <div>
+        <h1>Statistics</h1>
+        <p class="meta" id="meta">Loading…</p>
+        <!-- My team: highlighted everywhere, remembered in this browser (myteam.js) -->
+        <div class="my-team-row">
+          <label class="my-team-pick"><span class="star" aria-hidden="true">★</span><span class="vh">My team</span>
+            <select class="my-team" id="my-team" aria-label="My team"></select></label>
+          <button type="button" class="my-find" id="my-find" hidden>Find in table ↓</button>
+        </div>
+      </div>
+      <!-- Level figure: a player who "levels up" with the page (figure.js) -->
+      <div class="level-figure" id="level-figure" aria-hidden="true"></div>
+    </section>
+
+    <!-- Controls: which table (left) and how to show the numbers (right) -->
+    <!-- Teams / Players: each track has its own levels -->
+    <div class="track-toggle" id="track-toggle" role="group" aria-label="Teams or players">
+      <button type="button" data-track="teams" class="on">Teams</button>
+      <button type="button" data-track="players">Players</button>
+    </div>
+
+    <section class="controls">
+      <div class="tabs" id="table-tabs" role="tablist" aria-label="Stat table"></div>
+      <div class="toggle" id="mode-toggle" role="group" aria-label="Display mode">
+        <button type="button" data-mode="grade" class="on">Grades</button>
+        <button type="button" data-mode="raw">Raw Data</button>
+      </div>
+    </section>
+
+    <p class="blurb" id="blurb"></p>
+
+
+    <!-- Players only: filter by team or search a name -->
+    <div class="player-filters" id="player-filters" hidden>
+      <label>Team <select id="team-filter"></select></label>
+      <label>Player <input id="player-search" type="search" placeholder="Search a name" autocomplete="off"></label>
+    </div>
+    <p class="note" id="note" hidden></p>
+
+    <!--
+      Explainers: one <details> per table, matched by data-table.
+      app.js shows only the one for the table on screen. To add one for
+      another table, copy this block and change data-table.
+    -->
+    <details class="explainer" data-table="newbie">
+      <summary>A Quickstart Guide to Newbie Ratings</summary>
+
+      <p class="lead">Three numbers tell you most of what you need to know about a team:
+        how well it <b>scores</b>, how well it <b>stops</b> the other team, and the gap between the two.</p>
+
+      <div class="ex-grid">
+        <section>
+          <h3><span class="step">?</span> Why "per 100 possessions"?</h3>
+          <p>A <b>possession</b> is one trip down the floor. It ends when a team scores, misses and
+            the other team rebounds, or turns the ball over. Both teams get about the same number
+            of trips in a game.</p>
+          <p>But teams play at different speeds, or <b>tempo</b>. A fast team might get 105 trips
+            a night while a slow one gets 95. More trips means more points, even if the team isn't
+            any better at scoring.</p>
+          <p>So instead of points per game, we count <b>points per 100 possessions</b>. Every team
+            gets the same number of chances, and the comparison is fair.</p>
+        </section>
+
+        <section>
+          <h3><span class="step">!</span> A quick example</h3>
+          <p><b>Team A</b> plays fast: 105 trips, 115 points.<br>
+             <b>Team B</b> plays slow: 95 trips, 110 points.</p>
+          <p>Team A scored more, but Team B is the better offense. Per 100 trips, A scores
+            <b>109.5</b> and B scores <b>115.8</b>. B did more with each chance; A just had more chances.</p>
+          <p>That's the whole idea of the ratings: <b>how much you get out of each trip</b>,
+            not how many trips you got.</p>
+        </section>
+      </div>
+
+      <h3 class="ex-def">The three columns</h3>
+      <ul class="cols">
+        <li><b>Scoring</b> (Offensive Rating): points your team scores per 100 trips. Higher is better.</li>
+        <li><b>Stopping</b> (Defensive Rating): points you allow per 100 of the other team's trips. <i>Lower</i> is better.</li>
+        <li><b>Overall</b> (Net Rating): Scoring minus Stopping. A +10 team outscores opponents by
+          10 points every 100 trips. It's the best single number for how good a team is.</li>
+      </ul>
+
+      <h3 class="ex-def">Case studies</h3>
+      <div class="case-grid">
+        <aside class="case">
+          <h3>Great at both ends: the 2024-25 Oklahoma City Thunder</h3>
+          <p>OKC went 68-14 and won the championship. They had the league's <b>best Stopping</b>
+            (107.5) and 3rd-best Scoring (120.3), for an Overall of <b>+12.8</b>, the best of the last
+            five seasons. Being good at both ends adds up fast.</p>
+          <div class="case-chips">
+            <span style="background:#1e6fd9;color:#fff">Scoring <b>3rd</b></span>
+            <span style="background:#1e6fd9;color:#fff">Stopping <b>1st</b></span>
+            <span style="background:#1e6fd9;color:#fff">Overall <b>1st</b></span>
+          </div>
+          <p class="fine">Lesson: the best teams rarely have a weak end of the floor.</p>
+        </aside>
+
+        <aside class="case">
+          <h3>Great at one end: the 2022-23 Sacramento Kings</h3>
+          <p>Sacramento had the league's <b>best Scoring</b> (119.4), but its Stopping (116.8) ranked
+            25th of 30. The great offense mostly canceled out the weak defense, for an Overall of
+            +2.6. They went 48-34: a good team, not a great one.</p>
+          <div class="case-chips">
+            <span style="background:#1e6fd9;color:#fff">Scoring <b>1st</b></span>
+            <span style="background:#fb8c00;color:#111">Stopping <b>25th</b></span>
+            <span style="background:#81b341;color:#111">Overall <b>8th</b></span>
+          </div>
+          <p class="fine">Lesson: Overall tells you how good a team really is. One elite end isn't enough.</p>
+        </aside>
+      </div>
+      <p class="fine">Ranks out of 30 teams. Source: Basketball-Reference team stats, 2022-23 and 2024-25.</p>
+      <section class="trophy-note">
+        <h3><span class="trophy-ico" aria-hidden="true"></span>The contender trophy</h3>
+        <p>A purple trophy next to a team means it fits the profile of a champion. We checked the last
+          20 seasons (2006-07 to 2025-26): <b>every champion</b> finished <b>top 8 in Overall</b> and
+          <b>no worse than 17th at either end</b>. About 7 teams a season clear that bar, and 32 of the
+          40 Finals teams did.</p>
+        <p class="fine"><span class="on-mouse">Hover</span><span class="on-touch">Tap</span> a team to see its checklist. The trophy shows up once teams have played 20
+          games, since early-season ranks jump around. The closest calls: the 2022 Warriors won it all
+          with the 17th-best Scoring, and the 2023 Nuggets with the 14th-best Stopping.</p>
+      </section>
+    </details>
+
+    <details class="explainer" data-table="creators">
+      <summary>A Quickstart Guide to Creators Metrics</summary>
+
+      <p class="lead">Every trip down the floor ends with somebody. Creators asks two questions about each player:
+        <b>how much of the offense ends with him</b>, and <b>how much does it produce when it does?</b></p>
+
+      <div class="ex-grid">
+        <section>
+          <h3><span class="step">1</span> Ball Flow: how much runs through him</h3>
+          <p><b>Usage rate</b> counts the trips a player finishes himself: a shot, a trip to the free throw
+            line, or a turnover. It's great for scorers, but it misses the playmaker whose trips end with
+            a pass to a teammate's made basket.</p>
+          <p><b>Ball Flow</b> adds those assists back in. It's the share of his team's possessions, while he's
+            on the floor, that end with him <i>any</i> of those four ways. A pass-first point guard and a
+            high-volume scorer can have the same Ball Flow for completely different reasons.</p>
+          <p class="fine">Ball Flow, USG% and AST% aren't graded. They show role size in gray (Heavy, High, Moderate,
+            Light, Minimal), because a bigger share isn't automatically better and can just be stat padding.
+            Points per Touch is where you see whether the role is earned.</p>
+        </section>
+        <section>
+          <h3><span class="step">2</span> Points per Touch: what it's worth</h3>
+          <p>A big role only matters if it produces. <b>Points per Touch</b> divides everything he
+            creates (his own points, plus the points his assists set up) by the trips that end with him.</p>
+          <p>Assists are counted at their real value: a pass to a corner three is worth 3, a pass to a
+            layup is worth 2. That comes from NBA.com's passing tracking.</p>
+          <p class="fine">Inspired by Ben Taylor's "Offensive Load" idea (Thinking Basketball), simplified so it
+            can be built from a box score.</p>
+        </section>
+      </div>
+
+      <h3 class="ex-def">Reading the two together</h3>
+      <ul class="cols">
+        <li><b>High Ball Flow, high Points per Touch:</b> the offense runs through him, and it works.
+          This is where MVP-level creators live.</li>
+        <li><b>High Ball Flow, lower Points per Touch:</b> a huge role, but each trip produces less. Think of a
+          volume scorer who leads the league in usage while his efficiency lags behind. This is where stat
+          padding shows up.</li>
+        <li><b>High Ball Flow from assists, modest USG%:</b> the pass-first engine. Usage alone would undersell him;
+          Ball Flow doesn't.</li>
+        <li><b>Low Ball Flow, high Points per Touch:</b> a finisher who makes the most of the touches he gets.</li>
+      </ul>
+      <p class="fine">PER is shown too as a familiar all-in-one rating, but it's per minute and on its own scale,
+        so Points per Touch is the cleaner partner for Ball Flow.</p>
+    </details>
+
+    <details class="explainer" data-table="four_factors">
+      <summary>A Quickstart Guide to JV Four Factors</summary>
+
+      <p class="lead">Every possession ends with a shot, a turnover or a trip to the free throw line.
+        So scoring comes down to two questions: <b>do you make your shots</b>, and
+        <b>do you give yourself more chances to shoot?</b></p>
+
+      <div class="ex-grid">
+        <section>
+          <h3><span class="step">1</span> Make your shots: eFG%</h3>
+          <p><b>Why eFG% beats FG%.</b> Regular FG% counts a made three the same as a made two.
+            A team hitting 40% of its threes scores exactly as much per shot as one hitting 60% of
+            its twos (1.2 points per shot), but FG% says the second team is far better.
+            eFG% gives threes 1.5× credit, so both read 60%.</p>
+          <p><b>Why it's still not perfect.</b> It ignores free throws: a shooting foul or an
+            and-one adds points that eFG% never sees (that's why free throws are their own factor).
+            It also blends <i>which</i> shots a team takes with <i>how well</i> it makes them. A high
+            eFG% can mean great shooters or just easy looks. Sophomore Shooting (Level 2) separates the two by zone.</p>
+        </section>
+
+        <section>
+          <h3><span class="step">2</span> Get more chances</h3>
+          <ul>
+            <li><b>TOV%: don't waste possessions.</b> A turnover is a trip with no shot at all.</li>
+            <li><b>OREB%: get second shots.</b> An offensive rebound turns a miss into another try.</li>
+            <li><b>FTA Rate: get to the line.</b> Free throws are the easiest points in basketball;
+              a two-shot trip is worth about 1.5 points, and fouls put opponents in the bonus.</li>
+          </ul>
+        </section>
+      </div>
+
+      <h3 class="ex-def">Defense asks the same two questions in reverse</h3>
+      <p>First, <b>do you make them miss?</b> (Opp eFG%, lower is better). Then, <b>do you take away
+        their extra chances?</b> Force turnovers (Opp TOV%, <i>higher</i> is better), finish
+        possessions with a defensive rebound (Opp OREB%, lower), and defend without fouling
+        (Opp FTA Rate, lower).</p>
+
+      <div class="weights" aria-label="Rough importance of each factor">
+        <span style="flex:40">Shooting ~40%</span>
+        <span style="flex:25">Turnovers ~25%</span>
+        <span style="flex:20">Rebounding ~20%</span>
+        <span style="flex:15">Free throws ~15%</span>
+      </div>
+      <p class="fine">Dean Oliver, who created the Four Factors, estimated roughly how much each one
+        decides games. Shooting matters most, but the other three together matter more.</p>
+
+      <h3 class="ex-def">Case studies</h3>
+      <div class="case-grid">
+        <aside class="case">
+          <h3>Offense: the 2021-22 Memphis Grizzlies</h3>
+          <p>Memphis went 56-26 with the league's 5th-best Offensive Rating (114.6) even though it
+            was <b>one of the worst shooting teams in the league</b> (23rd in eFG%). It won the
+            other half of the game instead: <b>no team grabbed more of its own misses</b> (30.0% offensive
+            rebound rate), and only three teams turned it over less. Fewer wasted trips plus more second
+            shots added up to a top-five offense without the shooting to match.</p>
+          <div class="case-chips">
+            <span style="background:#fb8c00;color:#111">eFG% <b>23rd</b></span>
+            <span style="background:#2a7fa8;color:#fff">Low TOV% <b>4th</b></span>
+            <span style="background:#1e6fd9;color:#fff">OREB% <b>1st</b></span>
+            <span style="background:#fb8c00;color:#111">Free throw rate <b>23rd</b></span>
+          </div>
+          <p class="fine">Lesson: you don't have to shoot well if you shoot more often.</p>
+        </aside>
+
+        <aside class="case">
+          <h3>Defense: the 2025-26 Detroit Pistons</h3>
+          <p>Detroit went 60-22 with the league's 2nd-best Defensive Rating (109.7) by winning the first
+            two battles outright: <b>no team held opponents to a lower eFG%</b> (.517), and
+            <b>no team forced turnovers more often</b> (14.8%). They were average on the defensive glass.
+            The leak was fouling: Detroit sent opponents to the line more than any team in the league,
+            handing back easy points on possessions their defense had otherwise won.</p>
+          <div class="case-chips">
+            <span style="background:#1e6fd9;color:#fff">Opp eFG% <b>1st</b></span>
+            <span style="background:#1e6fd9;color:#fff">Forced TOV% <b>1st</b></span>
+            <span style="background:#bfc53b;color:#111">Def rebounding <b>14th</b></span>
+            <span style="background:#e53935;color:#fff">Opp free throw rate <b>30th</b></span>
+          </div>
+          <p class="fine">Lesson: even an elite defense can give points back one factor at a time.</p>
+        </aside>
+      </div>
+      <p class="fine">Ranks out of 30 teams. Free throw rate in these case studies is Basketball-Reference's
+        FT/FGA. Source: Basketball-Reference team stats, 2021-22 and 2025-26.</p>
+      <section class="trophy-note">
+        <h3><span class="trophy-ico" aria-hidden="true"></span>The contender trophy</h3>
+        <p>Over the last 20 seasons, one factor decided almost everything: <b>shooting</b>. Of the 40
+          Finals teams, 37 were top 10 in eFG%, and <b>every champion</b> was top 10 in
+          <b>Shooting Margin</b> (how much better a team shoots than its opponents). Turnovers and
+          offensive rebounding barely separated Finals teams from everyone else.</p>
+        <p>So on this table, the trophy goes to teams that are <b>top 10 in both Shooting Margin and
+          eFG%</b>. 36 of the last 40 Finals teams and 19 of the last 20 champions fit, and about 7 or 8
+          teams a season do.</p>
+        <p class="fine"><span class="on-mouse">Hover</span><span class="on-touch">Tap</span> a team for its checklist, including a bonus line for defense (every champion
+          held opponents to a top-14 eFG%). The trophy shows up after 20 games. The only Finals team that
+          really broke the mold: the 2023 Heat, who ranked 25th or worse in both shooting stats.</p>
+      </section>
+    </details>
+
+    <details class="explainer" data-table="quadrants">
+      <summary>A Quickstart Guide to the Senior Résumé</summary>
+
+      <p class="lead">A 20-10 record can mean a great team or an easy schedule. The Senior Résumé asks
+        <b>who did you beat, who beat you, and how hard was each game?</b></p>
+
+      <div class="ex-grid">
+        <section>
+          <h3><span class="step">1</span> How hard was the game?</h3>
+          <p>Every game gets a <b>Difficulty</b> score: how badly an average team would expect to lose it,
+            in points per 100 possessions. Three things go in:</p>
+          <ul>
+            <li><b>The opponent that night.</b> Its full-strength rating, minus the value of anyone who sat out.
+              Beating a team without its star is worth less.</li>
+            <li><b>Your own missing players.</b> If your best player sat out, the game was harder than usual.
+              A player out all season is already "normal" and doesn't count twice.</li>
+            <li><b>Where it was played.</b> Road games are harder; neutral sites (like the NBA Cup final or a
+              game in Paris) count as neither.</li>
+          </ul>
+        </section>
+        <section>
+          <h3><span class="step">2</span> Sort into quadrants</h3>
+          <ul>
+            <li><b>Q1</b>: the hardest games (an average team loses by 6+). Wins here are gold.</li>
+            <li><b>Q2</b>: tough games (average team loses by 0–6).</li>
+            <li><b>Q3</b>: winnable games (average team wins by 0–6).</li>
+            <li><b>Q4</b>: the easiest games (average team wins by 6+). Losses here are <b>bad losses</b>.</li>
+          </ul>
+          <p class="fine">Q1 and Q2 are graded by wins; Q3 and Q4 by losses (fewer is better). About a quarter
+            of all games land in each.</p>
+        </section>
+      </div>
+
+      <h3 class="ex-def">The two summary numbers</h3>
+      <ul class="cols">
+        <li><b>Wins Above Average (WAA)</b>: how many more wins than an average team would have with the same
+          games. A Q1 road win is worth nearly a full win; a Q4 home loss costs nearly a full win. This is the
+          résumé's bottom line and the default sort.</li>
+        <li><b>Full-Strength Net Rtg</b>: Net Rating plus the value of the games its players have missed.
+          A team that spent a month without its star is better than its record says.</li>
+      </ul>
+      <p class="fine"><span class="on-mouse">Hover</span><span class="on-touch">Tap</span> a team for its best win
+        and worst loss, including who was missing. A player's value comes from Box Plus-Minus (Basketball-Reference)
+        and his minutes; only rotation players (15+ minutes a game) count. Who played each game comes from ESPN
+        box scores via the free hoopR project.</p>
+    </details>
+
+
+    <!-- Grade legend: filled in by app.js from grade_scale in the data -->
+    <div class="legend" id="legend" aria-label="Grade color scale"></div>
+    <p class="hint" id="hint"></p>
+
+    <p class="swipe-hint" id="swipe-hint" hidden><span class="on-touch">Swipe</span><span class="on-mouse">Scroll</span> the table sideways for more columns →</p>
+    <div class="table-wrap">
+      <table id="stats-table">
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+
+
+    <!-- "Next level" pointer, filled in by app.js -->
+    <div class="next-level" id="next-level" hidden></div>
+
+    <p class="source" id="source"></p>
+  </main>
+
+  <!-- Watermark, on every page -->
+  <div class="watermark" aria-hidden="true">The Clinik · by Nikunj Patel</div>
+
+  <!-- One shared tooltip box, moved around by app.js -->
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <!-- Data first (sets window.TEAM_STATS), then the code that draws it -->
+  <script src="data/team_stats.js"></script>
+  <script src="data/player_stats.js"></script>
+  <script src="figure.js"></script>
+  <script src="tips.js"></script>
+  <script src="myteam.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

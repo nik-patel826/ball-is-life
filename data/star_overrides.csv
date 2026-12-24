@@ -1,0 +1,6 @@
+# Your own additions to the Schedule's star list. One row per player.
+#   action = add   always show this player as a star for that team (note = the hover text)
+#   action = hide  never show this player (leave team blank to hide him everywhere)
+# Lines starting with # are ignored. Spell names the way ESPN or Basketball-Reference does;
+# accents don't matter (Jokic = Jokić).
+player,team,action,note

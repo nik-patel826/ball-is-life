@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Clinik</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+</head>
+<body class="welcome-body">
+  <main class="welcome">
+    <!-- Faint half-court lines in the background: the key, free throw circle and the arc -->
+    <svg class="court" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <g fill="none" stroke="#a020f0" stroke-width="3">
+        <line x1="40" y1="690" x2="960" y2="690"/>
+        <rect x="380" y="430" width="240" height="260"/>
+        <circle cx="500" cy="430" r="120"/>
+        <path d="M 120 690 L 120 600 A 400 400 0 0 1 880 600 L 880 690"/>
+        <circle cx="500" cy="655" r="15"/>
+        <line x1="470" y1="672" x2="530" y2="672"/>
+      </g>
+    </svg>
+
+    <div class="welcome-inner">
+      <h1><span class="the">The</span>CLINI<span class="k">K</span></h1>
+      <p class="byline">by Nikunj Patel</p>
+
+      <!-- The origin of the name. Edit or delete this paragraph freely. -->
+      <p class="origin">
+        Like the camps we went to as kids, dribbling, shuffling, passing, layups.
+        This is that, for the numbers. Start with the basics and level&nbsp;up!
+      </p>
+
+      <div class="doors">
+        <a class="door" href="statistics.html" aria-label="Statistics">
+          <!-- Spreadsheet icon: header row + grid of cells -->
+          <svg class="door-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="8" y="10" width="48" height="44" rx="4"/>
+            <rect class="fill" x="8" y="10" width="48" height="10" rx="4"/>
+            <line x1="8" y1="20" x2="56" y2="20"/>
+            <line x1="8" y1="31" x2="56" y2="31"/>
+            <line x1="8" y1="42" x2="56" y2="42"/>
+            <line x1="22" y1="10" x2="22" y2="54"/>
+            <line x1="39" y1="10" x2="39" y2="54"/>
+          </svg>
+          <h2>STATISTICS</h2>
+        </a>
+        <a class="door" href="schedule.html" aria-label="Schedule">
+          <!-- Calendar icon: binder rings, header band, grid of days with one circled -->
+          <svg class="door-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="8" y="12" width="48" height="42" rx="4"/>
+            <rect class="fill" x="8" y="12" width="48" height="10" rx="4"/>
+            <line x1="20" y1="6" x2="20" y2="16"/>
+            <line x1="44" y1="6" x2="44" y2="16"/>
+            <g class="dots">
+              <circle cx="18" cy="31" r="2.2"/><circle cx="28" cy="31" r="2.2"/><circle cx="38" cy="31" r="2.2"/><circle cx="48" cy="31" r="2.2"/>
+              <circle cx="18" cy="40" r="2.2"/><circle cx="28" cy="40" r="2.2"/><circle cx="48" cy="40" r="2.2"/>
+              <circle cx="18" cy="48" r="2.2"/><circle cx="28" cy="48" r="2.2"/><circle cx="38" cy="48" r="2.2"/>
+            </g>
+            <circle class="today" cx="38" cy="40" r="5"/>
+          </svg>
+          <h2>SCHEDULE</h2>
+        </a>
+      </div>
+      <p class="home-gloss"><a href="glossary.html">New to the stats? Look anything up in the Glossary →</a></p>
+
+      <!-- Numbers with Nik logo, artist's original colors on a white panel (img/numberswithnik-logo.svg); opens Nik's X (Twitter) -->
+      <a class="home-logo" href="https://x.com/numberswithnik" target="_blank" rel="noopener" aria-label="Numbers with Nik on X (Twitter)">
+        <img src="img/numberswithnik-logo.svg" alt="Numbers with Nik logo" width="232" height="206">
+      </a>
+    </div>
+  </main>
+
+  <div class="watermark" aria-hidden="true">The Clinik · by Nikunj Patel</div>
+</body>
+</html>

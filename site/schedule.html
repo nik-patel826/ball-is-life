@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schedule · The Clinik</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">The Clinik <span class="by">by Nikunj Patel</span></a>
+    <nav>
+      <a href="statistics.html">Statistics</a>
+      <a href="schedule.html" class="active">Schedule</a>
+      <a href="glossary.html">Glossary</a>
+    </nav>
+    <!-- Nik's headshot (artist's logo, img/headshot.svg), like his profile picture; opens his X (Twitter) -->
+    <a class="me" href="https://x.com/numberswithnik" target="_blank" rel="noopener" aria-label="Numbers with Nik on X (Twitter)" title="@numberswithnik on X">
+      <img src="img/headshot.svg" alt="" width="40" height="40">
+    </a>
+  </header>
+
+  <main>
+    <section class="page-head">
+      <div>
+        <h1>Schedule</h1>
+        <p class="meta" id="meta">Loading…</p>
+        <!-- My team: highlighted everywhere, remembered in this browser (myteam.js) -->
+        <div class="my-team-row">
+          <label class="my-team-pick"><span class="star" aria-hidden="true">★</span><span class="vh">My team</span>
+            <select class="my-team" id="my-team" aria-label="My team"></select></label>
+          <span class="my-next" id="my-next" hidden></span>
+        </div>
+      </div>
+      <!-- Level figure: a player who "levels up" with the page (figure.js) -->
+      <div class="level-figure" id="level-figure" aria-hidden="true"></div>
+    </section>
+
+    <!-- Level tabs (filled by schedule.js) -->
+    <section class="controls">
+      <div class="tabs" id="level-tabs" role="tablist" aria-label="Schedule level"></div>
+    </section>
+    <p class="blurb" id="blurb"></p>
+
+    <!-- Date strip: today + the next 7 days -->
+    <div class="dates" id="dates" role="tablist" aria-label="Date"></div>
+
+    <div id="mviews" class="mviews" hidden></div>
+    <div id="games" class="games"></div>
+
+
+    <!-- "Next level" pointer -->
+    <div class="next-level" id="next-level" hidden></div>
+
+    <p class="source">Schedule, spreads and injuries: ESPN. Stats and player PER: Basketball-Reference. All times Eastern.</p>
+  </main>
+
+  <div class="watermark" aria-hidden="true">The Clinik · by Nikunj Patel</div>
+
+  <script src="data/schedule.js"></script>
+  <script src="figure.js"></script>
+  <script src="tips.js"></script>
+  <script src="myteam.js"></script>
+  <script src="schedule.js"></script>
+</body>
+</html>

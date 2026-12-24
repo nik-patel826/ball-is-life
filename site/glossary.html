@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glossary · The Clinik</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">The Clinik <span class="by">by Nikunj Patel</span></a>
+    <nav>
+      <a href="statistics.html">Statistics</a>
+      <a href="schedule.html">Schedule</a>
+      <a href="glossary.html" class="active">Glossary</a>
+    </nav>
+    <!-- Nik's headshot (artist's logo, img/headshot.svg), like his profile picture; opens his X (Twitter) -->
+    <a class="me" href="https://x.com/numberswithnik" target="_blank" rel="noopener" aria-label="Numbers with Nik on X (Twitter)" title="@numberswithnik on X">
+      <img src="img/headshot.svg" alt="" width="40" height="40">
+    </a>
+  </header>
+
+  <main>
+    <section class="page-head">
+      <div>
+        <h1>Glossary</h1>
+        <p class="meta">Every stat on the site in plain English, with the formula, where to find it, and Nik's video on it.</p>
+      </div>
+    </section>
+
+    <!-- Search + category chips (glossary-page.js) -->
+    <div class="gtools">
+      <input type="search" id="gsearch" placeholder="Search: eFG, turnovers, spread, spot-up…" aria-label="Search the glossary" autocomplete="off">
+      <div class="gcats" id="gcats" role="group" aria-label="Category"></div>
+      <p class="gcount" id="gcount"></p>
+    </div>
+
+    <div id="gresults"></div>
+
+    <p class="source">Definitions come from the same data that builds the Statistics tables.</p>
+  </main>
+
+  <div class="watermark" aria-hidden="true">The Clinik · by Nikunj Patel</div>
+
+  <!-- Data first, then the page script -->
+  <script src="data/team_stats.js"></script>
+  <script src="data/player_stats.js"></script>
+  <script src="glossary-page.js"></script>
+</body>
+</html>

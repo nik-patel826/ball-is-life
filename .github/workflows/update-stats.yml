@@ -1,0 +1,54 @@
+# Option A: GitHub re-scrapes on a schedule and publishes site/ to GitHub Pages.
+# If the stats sites block GitHub, use Option B instead (the spare Mac, see mac/) and
+# turn THIS workflow off: Actions tab -> "Update stats, schedule & deploy" -> ... -> Disable workflow.
+# Publishing pushes from the Mac is handled by deploy.yml, which stays on.
+# Turn on Pages: repo Settings -> Pages -> Source: "GitHub Actions".
+name: Update stats, schedule & deploy
+
+on:
+  schedule:
+    - cron: "17 11 * * *"   # ~6am ET: stats after last night's games + schedule
+    - cron: "17 19 * * *"   # ~2pm ET: refresh spreads and injury reports
+    - cron: "47 22 * * *"   # ~5:45pm ET: last refresh before most tip-offs
+  workflow_dispatch:         # adds a "Run workflow" button
+
+# Never run two refreshes at once (a slow run and the next scheduled one)
+concurrency:
+  group: update-and-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python scraper/scrape_stats.py
+      - run: python scraper/watch_model.py || echo 'watch model refit failed, keeping last model'
+      - run: python scraper/build_schedule.py
+      - name: Commit refreshed data
+        run: |
+          git config user.name "stats-bot"
+          git config user.email "stats-bot@users.noreply.github.com"
+          git add site/data site/img data
+          git diff --cached --quiet || git commit -m "Update stats $(date -u +%F)"
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
