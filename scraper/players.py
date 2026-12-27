@@ -27,6 +27,7 @@ from pathlib import Path
 import pandas as pd
 
 from images import local_image
+from bref import find_table, get_html
 import requests
 
 import nbacom
@@ -47,11 +48,8 @@ FALLBACK_PTS_PER_AST = 2.35        # only used if NBA.com passing data is unavai
 # --------------------------------------------------------------------------- fetching
 def fetch_per_poss(season: int) -> pd.DataFrame:
     url = f"https://www.basketball-reference.com/leagues/NBA_{season}_per_poss.html"
-    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (TheClinik stats project)"}, timeout=30)
-    r.raise_for_status()
-    t = pd.read_html(io.StringIO(r.content.decode("utf-8", errors="replace").replace("<!--", "").replace("-->", "")), attrs={"id": "per_poss"})[0]
-    if isinstance(t.columns, pd.MultiIndex):
-        t.columns = t.columns.get_level_values(-1)
+    t = find_table(get_html(url), ["per_poss", "per_poss_stats"],
+                   ["Player", "FGA", "FTA", "TOV", "AST", "PTS"])
     t = t.loc[:, ~t.columns.duplicated()]
     team_col = "Team" if "Team" in t.columns else "Tm"
     t = t[t["Player"].notna() & (t["Player"] != "Player") & (t["Player"] != "League Average")]

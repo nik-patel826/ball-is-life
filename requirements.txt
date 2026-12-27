@@ -1,5 +1,7 @@
 pandas>=2.0
 lxml>=5.0
+html5lib>=1.1           # pandas.read_html fallback parser (needed for Basketball-Reference player pages)
+beautifulsoup4>=4.12
 requests>=2.31
 pyarrow>=14
 numpy>=1.26

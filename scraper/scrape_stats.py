@@ -93,10 +93,9 @@ def _clean_teams(df: pd.DataFrame, team_col) -> pd.DataFrame:
 
 def scrape(season: int) -> pd.DataFrame:
     url = f"https://www.basketball-reference.com/leagues/NBA_{season}.html"
-    resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (BallIsLife stats project)"}, timeout=30)
-    resp.raise_for_status()
+    from bref import get_html
     # B-Ref hides some tables inside HTML comments; un-comment them so pandas can see them.
-    html = resp.content.decode("utf-8", errors="replace").replace("<!--", "").replace("-->", "")
+    html = get_html(url).replace("<!--", "").replace("-->", "")
 
     # --- Advanced table: W, L, ratings and both sides of the Four Factors ---------------
     adv = _read_table(html, ["advanced-team", "misc_stats"])
@@ -417,6 +416,18 @@ def main() -> None:
                                                            "part", "plain", "group")}
                                      for m in t["metrics"]]}
                         for t in pl_mod.PLAYER_TABLES]}
+    # Safety net: never replace a good player file with an empty one (a failed download
+    # would otherwise publish "0 players"). Keep yesterday's file and say so.
+    old = OUT_DIR / "player_stats.json"
+    if not ppayload["rows"] and old.exists() and not args.csv:
+        try:
+            kept = len(json.loads(old.read_text()).get("rows", []))
+        except Exception:  # noqa: BLE001
+            kept = 0
+        if kept:
+            print(f"!! Players: no player data this run; KEPT the previous file ({kept} players). "
+                  "Fix the error above and run again before pushing.")
+            return
     ptext = json.dumps(ppayload, indent=2)
     (OUT_DIR / "player_stats.json").write_text(ptext)
     (OUT_DIR / "player_stats.js").write_text(

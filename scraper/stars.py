@@ -24,6 +24,8 @@ DARKO would be the better metric, but darko.app only offers a download button
 from __future__ import annotations
 
 import io
+
+from bref import find_table, get_html
 from pathlib import Path
 
 import pandas as pd
@@ -38,11 +40,8 @@ MIN_GAMES = 5          # ignore players with tiny samples
 
 def fetch_advanced(season: int) -> pd.DataFrame:
     url = f"https://www.basketball-reference.com/leagues/NBA_{season}_advanced.html"
-    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (TheClinik stats project)"}, timeout=30)
-    r.raise_for_status()
-    t = pd.read_html(io.StringIO(r.content.decode("utf-8", errors="replace").replace("<!--", "").replace("-->", "")), attrs={"id": "advanced"})[0]
-    if isinstance(t.columns, pd.MultiIndex):
-        t.columns = t.columns.get_level_values(-1)
+    t = find_table(get_html(url), ["advanced", "advanced_stats"],
+                   ["Player", "G", "MP", "PER", "OBPM", "DBPM"])
     team_col = "Team" if "Team" in t.columns else "Tm"
     t = t[t["Player"].notna() & (t["Player"] != "Player") & (t["Player"] != "League Average")]
     t = t.rename(columns={team_col: "Team"})

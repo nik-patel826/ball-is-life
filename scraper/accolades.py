@@ -31,9 +31,8 @@ PLAYER_LINK = re.compile(r'href="/players/[a-z]/[a-z0-9]+\.html"[^>]*>([^<]+)</a
 
 
 def _get(url: str) -> str:
-    r = requests.get(url, headers=UA, timeout=30)
-    r.raise_for_status()
-    return r.content.decode("utf-8", errors="replace").replace("<!--", "").replace("-->", "")
+    from bref import get_html
+    return get_html(url).replace("<!--", "").replace("-->", "")
 
 
 def fetch_all_nba(seasons: list[int]) -> list[dict]:
