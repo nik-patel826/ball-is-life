@@ -497,11 +497,8 @@ def main() -> None:
     except Exception as err:  # noqa: BLE001
         print(f"  hoopR headshots unavailable ({err})")
     season = scrape_stats.current_season()
-    try:
-        adv = fetch_advanced(season)
-    except Exception as err:  # noqa: BLE001
-        print(f"  Basketball-Reference player table unavailable ({err})")
-        adv = None
+    import sources                       # B-Ref -> saved copy -> hoopR box scores
+    adv = sources.advanced_only(season, fetch_advanced)
     from espn import DISPLAY_NAMES
     stars_df = star_list(adv, accolades.load(season), headshots, DISPLAY_NAMES)
     counts = stars_df.groupby("tier").size().to_dict() if len(stars_df) else {}

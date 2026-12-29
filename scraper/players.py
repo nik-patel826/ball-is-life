@@ -177,39 +177,41 @@ def summarize_player(table: dict, stats: dict) -> str:
     if table["key"] == "creators":
         flow = stats["ball_flow"]["grade"]                     # role tier, e.g. "Heavy"
         role = {"Heavy": "The offense runs through him", "High": "A big part of the offense",
-                "Moderate": "A regular part of the offense", "Light": "A light offensive role",
-                "Minimal": "Rarely finishes plays"}[flow]
+                "Moderate": "A regular part of the offense", "Light": "A smaller role on offense",
+                "Minimal": "Doesn't finish many plays"}[flow]
         eff = _band(stats["ppt"]["grade"])
         if flow in ("Heavy", "High"):
-            joiner = " and it works" if eff in ("elite", "good") else ", but it doesn't produce much" \
+            joiner = " and it works" if eff in ("elite", "good") else ", but it's not producing much" \
                 if eff in ("below-average", "poor") else ""
         else:
             joiner = ""
-        text = f"{role}{joiner}: {eff} Points per Touch ({stats['ppt']['display']})."
+        text = f"{role}{joiner}. {eff.capitalize()} Points per Touch ({stats['ppt']['display']})."
         if stats["ast"]["grade"] in ("Heavy", "High") and stats["usg"]["grade"] in ("Moderate", "Light", "Minimal"):
-            text += " A pass-first creator: his assists carry more of his load than his shots."
+            text += " Pass-first guy. His assists do more of the work than his shots."
         return text
     if table["key"] == "player_impact":
-        o, d = stats["p_obpm"], stats["p_dbpm"]
+        o, d = stats.get("p_obpm"), stats.get("p_dbpm")
+        if not o or not d:
+            return "Box Plus-Minus is out today. It'll be back with the next update."
         band_o, band_d = _band(o["grade"]), _band(d["grade"])
         if band_o in ("elite", "good") and band_d in ("elite", "good"):
-            lead = "Helps at both ends"
+            lead = "Helps on both ends"
         elif o["percentile"] >= d["percentile"]:
             lead = "Offense-first"
         else:
             lead = "Defense-first"
-        return (f"{lead}: {band_o} offense ({o['display']} BPM) and {band_d} defense ({d['display']} BPM), "
-                f"by the box score.")
+        return (f"{lead}. {band_o.capitalize()} on offense ({o['display']} BPM), {band_d} on defense "
+                f"({d['display']} BPM), going by the box score.")
     metric = {m["key"]: m for m in table["metrics"]}
     ppp = {k: v for k, v in stats.items() if v and k in metric and not metric[k].get("role")}
     freq = {k: v for k, v in stats.items() if v and k in metric and metric[k].get("role")}
     if not ppp:
-        return "Not enough possessions of any play type to grade yet."
+        return "Hasn't run any play type enough to grade yet."
     best = max(ppp, key=lambda k: ppp[k]["percentile"])
     most = max(freq, key=lambda k: freq[k]["value"]) if freq else None
-    text = f"Best play type: {metric[best]['pair_label']} ({ppp[best]['grade']}, {ppp[best]['display']} PPP)."
+    text = f"Best at {metric[best]['pair_label']} ({ppp[best]['grade']}, {ppp[best]['display']} points per trip)."
     if most:
-        text += f" Most used: {metric[most]['pair_label']} ({freq[most]['display']} of his plays)."
+        text += f" Runs {metric[most]['pair_label']} the most ({freq[most]['display']} of his plays)."
     return text
 
 

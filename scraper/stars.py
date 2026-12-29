@@ -97,7 +97,9 @@ def production_shares(adv: pd.DataFrame) -> pd.DataFrame:
     team_pm = (d["PER"] * d["MP"]).groupby(d["Team"]).sum() / team_games
     d["share"] = (d["PER"] * d["MP"] / d["G"]) / d["Team"].map(team_pm)
     d["key"] = d["Player"].map(norm_name)
-    d["BPM"] = (d["OBPM"] + d["DBPM"]) if {"OBPM", "DBPM"} <= set(d.columns) else 0.0
+    d["BPM"] = (d["OBPM"] + d["DBPM"]) if {"OBPM", "DBPM"} <= set(d.columns) else float("nan")
+    if d["BPM"].isna().all():          # backup data (hoopR) has no BPM: skip the quality check today
+        d["BPM"] = 0.0
     return d
 
 

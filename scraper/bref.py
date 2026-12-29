@@ -72,3 +72,24 @@ def find_table(html: str, ids: list[str], needed: list[str]) -> pd.DataFrame:
             return t
     found = re.findall(r'<table[^>]*\bid="([^"]+)"', html)
     raise ValueError(f"no table with columns {needed} (page {len(html):,} chars; table ids: {found[:12]})")
+
+
+# --------------------------------------------------------------------------- saved copies
+# After every good pull, the parsed table is saved to data/cache/. If B-Ref fails later,
+# the scrapers fall back to hoopR box scores or to this copy (see sources.py).
+CACHE = ROOT / "data" / "cache"
+
+
+def save_copy(name: str, df: pd.DataFrame) -> None:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    df.to_csv(CACHE / f"{name}.csv", index=False)
+
+
+def load_copy(name: str) -> tuple[pd.DataFrame, str] | None:
+    """(table, 'Dec 26') or None."""
+    f = CACHE / f"{name}.csv"
+    if not f.exists():
+        return None
+    import datetime as _dt
+    when = _dt.datetime.fromtimestamp(f.stat().st_mtime).strftime("%b %-d")
+    return pd.read_csv(f), when

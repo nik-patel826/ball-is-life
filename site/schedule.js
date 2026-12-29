@@ -16,13 +16,13 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 
 const LEVELS = [
   { key: "games", level: 1, label: "Games",
-    blurb: "Every game for the day, with tip-off time (Eastern) and the betting spread: how many points the favorite is expected to win by.",
+    blurb: "Every game on the slate, with tip-off time (Eastern) and the spread, which is how many points the favorite is expected to win by.",
     next: "Which of these is actually worth watching? Watchability scores every game from 0 to 10." },
   { key: "watch", level: 2, label: "Watchability",
-    blurb: "A 0–10 score for how worth watching each game is: 25% Excitement (how dramatic it should be), 35% Quality (are both teams good, by Net Rating and record?), 30% Stars (who's playing tonight) and 10% Stakes (standings or NBA Cup). The score is a rank: 8+ beats 80% of games since 2015-16. Primetime 8+, Worth it 6+, Background 4+, Skip 2+, and under 2: Why? A superstar playing lifts a game to at least Background (one on each side: Worth it). Primetime needs both teams to be decent.",
+    blurb: "How worth watching each game is, out of 10. It mixes Excitement (how close it should be, 25%), Quality (are both teams actually good, 35%), Stars (who's playing tonight, 30%) and Stakes (10%). An 8 means it beats 80% of games since 2015-16. A superstar playing bumps any game to at least Background, and Primetime needs two decent teams.",
     next: "Want to know where each game will be won or lost? Matchups lines up each offense against the other team's defense." },
   { key: "matchups", level: 3, label: "Matchups",
-    blurb: "Each offense against the other team's defense, stat by stat. A showdown is strength against strength. A mismatch is where one side should win the battle easily. Colors show how each number ranks in the league. Pick a stat family below, or see the top battles from all of them.",
+    blurb: "Each offense against the other team's defense, stat by stat. A showdown is strength vs strength. A mismatch is where one side should win that battle easily. Pick a stat family below, or look at the top battles across all of them.",
     next: "" },
 ];
 
@@ -85,13 +85,21 @@ const LABEL_COLORS = { "Primetime": ["#1e6fd9", "#fff"], "Worth it": ["#43a047",
                        "Skip": ["#fb8c00", "#111"], "Why?": ["#b71c1c", "#fff"] };
 
 // Scoreboard-style header shared by every level: away on top, home below, spread on the right.
+// Days from today (ET, the visitor's clock) to a game's date "YYYY-MM-DD"
+function daysAway(d) {
+  if (!d) return 0;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const [y, m, dd] = d.split("-").map(Number);
+  return Math.round((new Date(y, m - 1, dd) - today) / 86400000);
+}
+
 // Level 2 adds the watchability score on the left.
 function cardHead(g, withScore) {
   const team = (t, home) => `<div class="trow">${home ? `<span class="at">@</span>` : `<span class="at"></span>`}${logo(t)}
       <span class="nm">${esc(t.team)}</span><span class="abbr">${esc(t.abbr)}</span><span class="rec">${t.w}-${t.l}</span></div>`;
   const line = g.spread
     ? `<b>${esc(g.spread)}</b>${g.total ? `<small>O/U ${esc(g.total)}</small>` : ""}`
-    : `<span class="muted noline">Line not<br>posted yet</span>`;
+    : `<span class="muted noline">${daysAway(g.date) >= 2 ? "Line comes<br>closer to tip" : "Line not<br>posted yet"}</span>`;
   let score = "";
   if (withScore) {
     const [bg, fg] = LABEL_COLORS[g.watch.label];
@@ -109,17 +117,17 @@ const gameCard = g => `<article class="game">${cardHead(g, false)}</article>`;
 
 // ---- Level 2: Watchability --------------------------------------------------------
 const COMP_INFO = {
-  excitement: ["Excitement", "How dramatic the game should be, out of 10. Learned from 13,000+ past games: how often a game with this spread turned into a back-and-forth finish or a big individual night. Relearns every night."],
-  quality: ["Quality", "How good both teams are: half Net Rating, half win-loss record, each ranked against the league. Good vs good scores highest."],
-  stars: ["Stars", "Stars expected to play tonight, after the injury report. Stars = above-average top producers (15%+ of team production), recent All-Stars / All-NBA, and rising stars (23 or younger, 10%+, above average). The best star counts most."],
-  stakes: ["Stakes", "NBA Cup games, Play-In, and late-season races near the 6th and 10th seeds."],
+  excitement: ["Excitement", "How dramatic this one should be. It learned from 13,000+ past games how often a game with this spread turns into a back-and-forth finish or a big night from somebody, and it keeps learning every night."],
+  quality: ["Quality", "How good both teams actually are, half Net Rating and half record. Good vs good scores the highest."],
+  stars: ["Stars", "Who's expected to play tonight, going off the injury report. Stars are the guys carrying their team, recent All-Stars and All-NBA picks, and young guys who are already good. The best star in the game counts the most."],
+  stakes: ["Stakes", "NBA Cup games, the Play-In, and late-season races around the 6 and 10 seeds."],
 };
 
-// Headshot styling by injury status: in color = active, grayscale = questionable / day-to-day / doubtful,
-// blacked-out silhouette = out. Hover shows name, status and share of team production.
+// Headshots stay in full color; the ring shows status (friends' feedback, 12/27):
+// green = playing, yellow = day-to-day / questionable, red = doubtful / out.
 function statusClass(status) {
   const s = String(status || "").toLowerCase();
-  if (s === "out") return "out";
+  if (s === "out" || s === "doubtful") return "out";
   if (s && s !== "active") return "q";
   return "ok";
 }
@@ -254,3 +262,6 @@ $("mviews").addEventListener("click", e => { const b = e.target.closest("button"
 $("dates").addEventListener("click", e => { const b = e.target.closest("button:not([disabled])"); if (b) { state.date = b.dataset.date; render(); } });
 
 render();
+
+// Explainer folds: open on desktop, folded on phones (same as Statistics)
+document.querySelectorAll("details.fold").forEach(d => { if (window.matchMedia("(min-width: 641px)").matches) d.open = true; });

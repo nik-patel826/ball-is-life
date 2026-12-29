@@ -43,10 +43,12 @@ RULES = {
 }
 
 RULE_TEXT = {
-    "newbie": ("Top 8 in Net Rtg and top 17 in both Off Rtg and Def Rtg. All 20 champions "
-               "from 2007 to 2026 fit this profile (and 32 of 40 Finals teams); about 7 teams do each season."),
-    "four_factors": ("Top 10 in both shooting margin and offense eFG%. 36 of the last 40 Finals teams "
-                     "and 19 of the last 20 champions fit this profile; about 7 or 8 teams do each season."),
+    "newbie": ("Top 8 in Net Rating and top 17 on both offense and defense. Every champion from 2007 to 2026 "
+               "checked these boxes, and so did 32 of 40 Finals teams. About 7 teams do in a given year, so it's "
+               "a pattern from past champs, not a prediction."),
+    "four_factors": ("Top 10 in both Shooting Margin and offensive eFG%. 19 of the last 20 champs and 36 of the "
+                     "last 40 Finals teams checked these boxes. About 7 or 8 teams do in a given year, so it's a "
+                     "pattern from past champs, not a prediction."),
 }
 
 
@@ -65,11 +67,11 @@ def _check_table(df: pd.DataFrame, rule: list) -> dict[str, dict]:
         unlocked = games >= MIN_GAMES
         badge = unlocked and all(c["pass"] for c in checks if c["core"])
         if unlocked:
-            lines = ["Contender check:" + (" ✓ fits the champion profile" if badge else "")]
+            lines = ["Contender check:" + (" ✓ looks like past champs" if badge else "")]
             lines += [f"{'✓' if c['pass'] else '✗'} {c['label']}: {_ordinal(c['rank'])} "
                       f"(top {c['need']} needed{'' if c['core'] else ', bonus'})" for c in checks]
         else:
-            lines = [f"Contender check unlocks after {MIN_GAMES} games ({games} played)."]
+            lines = [f"The contender check shows up after {MIN_GAMES} games ({games} played so far)."]
         out[row["Team"]] = {"badge": badge, "unlocked": unlocked, "games": games,
                             "checks": checks, "text": "\n".join(lines)}
     return out

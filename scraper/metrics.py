@@ -128,15 +128,15 @@ FOUR_FACTORS = {
 ZONE_INFO = [
     # (key, column label, what the zone is)
     ("ra", "Restricted Area",
-     "The 4-foot half-circle right under the rim: layups, dunks, putbacks."),
+     "Right at the rim. Layups, dunks, putbacks, anything inside that little half-circle."),
     ("paint", "Paint (Non-RA)",
-     "Inside the painted lane but outside the restricted area: floaters, hooks, short jumpers."),
+     "In the paint but not at the rim. Floaters, hooks, little push shots."),
     ("mid", "Mid-Range",
-     "Any 2-point shot outside the paint."),
+     "Any two outside the paint. The midrange jumper."),
     ("corner3", "Corner 3",
-     "Threes from either corner. The shortest three on the floor (22 ft)."),
+     "Threes from the corners. Shortest three on the floor (22 feet), which is why everyone wants it."),
     ("atb3", "Above Break 3",
-     "Every other three, taken from the arc above the corners (23.75 ft)."),
+     "Every other three, from the wings and the top of the arc (23.75 feet)."),
 ]
 
 
@@ -153,9 +153,9 @@ def _zone_pair(side: str, key: str, label: str, about: str) -> list[dict]:
         "group": "Offense" if off else "Defense",
         "label": f"{label} attempts" if off else f"Opp {label} attempts",
         "plain": f"{label} attempts", "higher_better": True, "role": True, "fmt": "{:.1f}",
-        "definition": (f"Shots {whose} take{'s' if off else ''} from this zone per 100 possessions. {about} "
-                       "Shown as a volume tier (Heavy, High, Moderate, Light, Minimal) compared with the other "
-                       "29 teams in this same zone, not a grade: shooting more from a spot isn't automatically better."),
+        "definition": (f"How many shots {'this team puts up' if off else 'opponents put up against them'} from here "
+                       f"every 100 trips. {about} This one's gray, not graded. Taking more shots from a spot doesn't "
+                       "mean you're good at it, so it's just compared to the other 29 teams."),
         "formula": "FGA from this zone ÷ possessions × 100",
     }
     pct = {
@@ -166,9 +166,9 @@ def _zone_pair(side: str, key: str, label: str, about: str) -> list[dict]:
         "plain": label,
         "higher_better": off,          # opponents shooting well is bad, so defense is inverted
         "fmt": "{:.1f}%",
-        "definition": (f"{'' if off else 'Opponent '}FG% in this zone. {about}"
-                       + ("" if off else " Lower is better.")),
-        "short": f"{'' if off else 'Opponent '}FG% in this zone." + ("" if off else " Lower is better."),
+        "definition": ((f"How often those shots go in. {about}") if off
+                       else f"How often opponents make them against this team. {about} Lower is better here."),
+        "short": "How often those shots go in." if off else "How often opponents make them. Lower is better.",
         "formula": "FG% = FGM ÷ FGA",
     }
     return [fga, pct]
@@ -180,10 +180,9 @@ SHOOTING = {
     "level": 2,
     "next": "Want to know why a team scores or stops people? JV Four Factors breaks every possession into "
             "shooting, turnovers, rebounds and free throws.",
-    "blurb": "Where shots come from and how often they go in, by court zone, for each team and for its opponents. "
-             "Each column has two boxes: the top is attempts per 100 possessions (a gray volume tier, compared "
-             "with the other 29 teams in that zone, not a grade), the bottom is FG% (graded). "
-             "Offense comes first; scroll right for defense.",
+    "blurb": "Where each team gets its shots and how often they go in. Every column has two boxes. The top is how "
+             "many shots they take from that spot (gray, that's just volume). The bottom is how often they go in, "
+             "and that's the grade. Offense first, scroll right for defense.",
     "default_sort": "off_ra",
     "source": "NBA.com stats (shooting & opponent shooting, by zone)",
     "layout": "pairs",
@@ -198,16 +197,16 @@ SHOOTING = {
 # opponents score against it.
 # ---------------------------------------------------------------------------
 PLAYTYPE_INFO = {
-    "tr": "Scoring before the defense is set: fast breaks and early offense.",
-    "iso": "One player attacks his defender one-on-one while the others clear out.",
-    "pnrbh": "Pick-and-roll possessions finished by the ball handler (shot, foul or turnover).",
-    "pnrrm": "Pick-and-roll possessions finished by the screener rolling or popping.",
-    "post": "Player backs down or faces up near the block.",
-    "spot": "Catch-and-shoot or one-dribble plays, usually off kick-outs.",
-    "hand": "A dribble handoff from a teammate.",
-    "cut": "Scoring off a cut to the basket without the ball.",
-    "offscr": "Shooters coming off screens away from the ball.",
-    "putback": "Scoring right after an offensive rebound.",
+    "tr": "Pushing it down the court before the defense gets set. Fast breaks and early offense.",
+    "iso": "The rest of the team clears space to let one guy go to work one-on-one.",
+    "pnrbh": "Pick-and-roll where the ball handler finishes it, with a shot, a foul or a turnover.",
+    "pnrrm": "Pick-and-roll where the screener finishes it, rolling to the rim or popping out.",
+    "post": "Backing a guy down or facing up on the block.",
+    "spot": "Catch-and-shoot, or one dribble and fire, usually off a kick-out pass.",
+    "hand": "Taking a handoff from a teammate and going.",
+    "cut": "Cutting to the rim without the ball and then getting fed.",
+    "offscr": "Shooters running off screens away from the ball.",
+    "putback": "Grabbing an offensive board and putting it right back up.",
 }
 PLAYTYPE_LABELS = [("tr", "Transition"), ("iso", "Isolation"), ("pnrbh", "P&R Ball Handler"),
                    ("pnrrm", "P&R Roll Man"), ("post", "Post-Up"), ("spot", "Spot-Up"),
@@ -225,9 +224,10 @@ def _playtype_pair(side: str, key: str, label: str, player: bool = False) -> lis
         "key": f"{side}_{key}_freq", "pair": pair, "pair_label": label, "part": "freq", "side": side,
         "group": group, "label": f"{label} frequency" if off or player else f"Opp {label} frequency",
         "plain": f"{label.lower()} frequency", "higher_better": True, "role": True, "fmt": "{:.1f}%",
-        "definition": (f"How often {label.lower()} plays happen: share of {whose} possessions. "
-                       f"{PLAYTYPE_INFO[key]} Shown as a usage tier (Heavy, High, Moderate, Light, Minimal), "
-                       "not a grade: running more of something isn't automatically better."),
+        "definition": ((f"How often he runs it, out of all his trips. " if player else
+                        f"How often this team runs it, out of all its trips. " if off else
+                        f"How often opponents run it against this team. ")
+                       + f"{PLAYTYPE_INFO[key]} Gray, not graded. Running something a lot doesn't mean they're good at it."),
         "formula": "possessions of this type ÷ all possessions",
     }
     ppp = {
@@ -235,9 +235,9 @@ def _playtype_pair(side: str, key: str, label: str, player: bool = False) -> lis
         "group": group, "label": label if off or player else f"Opp {label}",
         "plain": label if off else f"defending {label}",
         "higher_better": off, "fmt": "{:.2f}",
-        "definition": (f"Points per possession on {label.lower()} plays"
-                       + ("" if off else " scored by opponents against this team. Lower is better")
-                       + "." + (" Graded only with 25+ possessions of this type." if player else "")),
+        "definition": (("Points per trip when he runs it. Needs 25+ trips to get a grade." if player else
+                        "Points per trip when this team runs it." if off else
+                        "Points per trip opponents score running it against this team. Lower is better.")),
         "formula": "PPP = points ÷ possessions of this type",
     }
     if player:
@@ -440,3 +440,58 @@ PLAYER_IMPACT = {
 }
 
 PLAYER_TABLES = [CREATORS, PLAYER_PLAYTYPES, PLAYER_IMPACT]
+
+
+# ---------------------------------------------------------------------------
+# Voice pass (12/27, friends' feedback: tooltips read too formal). Same facts, said the way
+# Nik would say them. Applied on top of the definitions above so the math stays untouched.
+# ---------------------------------------------------------------------------
+VOICE = {
+    # Newbie Ratings
+    "ortg": "How well a team scores. Points per 100 trips down the floor. We count per 100 trips instead of per game so fast teams and slow teams are on the same playing field.",
+    "drtg": "How well a team gets stops. Points it gives up per 100 trips. Lower is better.",
+    "nrtg": "Scoring minus Stopping. How many points a team beats you by every 100 trips.",
+    # JV Four Factors
+    "off_efg": "An upgraded version of regular field goal percentage. A made three is worth 1.5 times a made two, so it gets 1.5 times the credit.",
+    "off_tov": "Percentage of possessions ending in a turnover.",
+    "off_fta": "How often a team gets to the line. Free throw attempts for every shot they take.",
+    "off_oreb": "How many of their own misses they go get back. More second chances.",
+    "def_efg": "How well opponents shoot against this team, threes counted extra. Lower is better.",
+    "def_tov": "How often this defense forces a turnover. This is the one defensive stat where higher is better.",
+    "def_fta": "How often this team sends opponents to the line. Lower is better.",
+    "def_oreb": "How many of their own misses opponents get back against this team. Lower is better. It's the other side of defensive rebounding.",
+    "efg_margin": "How much better a team shoots than the teams it plays. Their eFG% minus their opponents'. Every champion from 2007 to 2026 was top 10 in this, and the league leader made the Finals 11 times in 20 years.",
+    # Senior Résumé
+    "waa": "How many more games this team has won than an average team would have with the same schedule. Beat a good team on the road and you get almost a full win of credit. Lose to a bad team at home and it costs you almost a full win.",
+    "q1": "Record in the toughest games, the ones an average team would expect to lose by 6+ per 100 trips. Graded on Q1 wins.",
+    "q2": "Record in tough games, ones an average team would lose by up to 6. Graded on Q2 wins.",
+    "q3": "Record in games you should win, ones an average team would win by up to 6. Graded on Q3 losses, so fewer is better.",
+    "q4": "Record in the easiest games, ones an average team wins by 6+. Losses here are the bad losses. Graded on Q4 losses, so fewer is better.",
+    "fs_net": "What a team's Net Rating would look like if the usual rotation had played every game. A team that's been missing its star for weeks is better than its record says, and this shows by how much.",
+    # Creators
+    "ball_flow": "How many of his team's trips end with him while he's on the floor. His shot, his free throws, his turnover or his assist. Basically usage rate plus the passing that usage misses. Average for rotation guys this season: {avg}. Gray, not graded. A bigger role isn't automatically a better one.",
+    "ppt": "What those trips are worth. His points plus the points his assists set up (a pass to a three counts as 3). Average for rotation guys this season: {avg}.",
+    "usg": "Usage rate. How many of his team's trips he finishes himself with a shot, free throws or a turnover while he's out there. Gray, not graded.",
+    "ast": "Assist rate. How many of his teammates' buckets he set up while he's out there. Gray, not graded.",
+    "per": "Player Efficiency Rating. John Hollinger's all-in-one number for a guy's box score, per minute. 15 is league average.",
+    # Impact
+    "p_obpm": "Offensive Box Plus-Minus. How many points per 100 trips he adds on offense compared to an average player, based on his box score. 0 is average and +5 is All-NBA territory.",
+    "p_ows": "Offensive Win Shares per 100 trips he plays. Wins his offense creates. 0.100 is really good and the best guys are above 0.150.",
+    "p_dbpm": "Defensive Box Plus-Minus. Points per 100 trips he saves on defense compared to an average player. Take this one with a grain of salt. Steals, blocks and boards miss a lot of what good defenders actually do.",
+    "p_dws": "Defensive Win Shares per 100 trips he plays. Wins his defense creates.",
+}
+BLURBS = {
+    "newbie": "Start here. How well each team scores, how well it gets stops, and the gap between the two.",
+    "four_factors": "Dean Oliver's Four Factors, the four things that decide most games. Shooting, taking care of the ball, getting to the line, and second chances, on both ends of the floor.",
+    "quadrants": "Every game graded by how hard it was, like college basketball's quadrants. Q1 is the toughest, Q4 the easiest. How hard a game was depends on how good the opponent really was that night (who sat out), who your team was missing, and where it was played. Wins Above Average ranks the résumé.",
+    "playtypes": "How teams score, and what they give up, by play type. Top box is how often they run it (gray, that's just volume). Bottom box is points per trip, and that's the grade. Offense first, scroll right for defense.",
+    "creators": "How much of the offense runs through a guy, and what it's worth. Ball Flow counts every trip that ends with him: a shot, a trip to the line, a turnover, or a pass to a bucket. Points per Touch is what those trips produce.",
+    "player_playtypes": "How each guy gets his buckets, by play type. Top box is how often he runs it (gray). Bottom box is points per trip, and that's the grade. He needs 25+ trips on a play for it to show.",
+    "player_impact": "The all-in-one numbers. Box Plus-Minus (points per 100 trips he adds compared to an average player) and Win Shares (wins he creates), split into offense and defense.",
+}
+for _t in TABLES + PLAYER_TABLES:
+    if _t["key"] in BLURBS:
+        _t["blurb"] = BLURBS[_t["key"]]
+    for _m in _t["metrics"]:
+        if _m["key"] in VOICE:
+            _m["definition"] = VOICE[_m["key"]]

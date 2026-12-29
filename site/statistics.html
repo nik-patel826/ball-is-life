@@ -53,7 +53,11 @@
       </div>
     </section>
 
-    <p class="blurb" id="blurb"></p>
+    <!-- On phones this folds away behind "About this table" (friends' feedback, 12/27); open on desktop -->
+    <details class="fold" id="about-fold">
+      <summary>About this table</summary>
+      <p class="blurb" id="blurb"></p>
+    </details>
 
 
     <!-- Players only: filter by team or search a name -->
@@ -339,14 +343,21 @@
 
     <!-- Grade legend: filled in by app.js from grade_scale in the data -->
     <div class="legend" id="legend" aria-label="Grade color scale"></div>
-    <p class="hint" id="hint"></p>
+    <details class="fold" id="hint-fold">
+      <summary>How the grades work</summary>
+      <p class="hint" id="hint"></p>
+    </details>
 
+    <p class="pair-hint-line" id="pair-hint-line" hidden></p>
     <p class="swipe-hint" id="swipe-hint" hidden><span class="on-touch">Swipe</span><span class="on-mouse">Scroll</span> the table sideways for more columns →</p>
-    <div class="table-wrap">
-      <table id="stats-table">
-        <thead id="table-head"></thead>
-        <tbody id="table-body"></tbody>
-      </table>
+    <div class="table-shell" id="table-shell">
+      <div class="table-wrap">
+        <table id="stats-table">
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <button type="button" class="more-cols" id="more-cols" hidden aria-label="Show more columns">More stats →</button>
     </div>
 
 

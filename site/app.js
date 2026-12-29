@@ -69,14 +69,14 @@ $("legend").innerHTML = T.grade_scale
 
 function drawHint() {
   $("hint").textContent = isPlayers()
-    ? "Grades compare each player with every other qualified rotation player this season: top ~8% = A+, bottom ~8% = F. " +
-      "Ball Flow, USG%, AST% and play type frequency aren't graded: they show how much in gray (Heavy, High, Moderate, " +
-      "Light, Minimal), because more of the ball isn't automatically better. " +
+    ? "Every grade compares a guy to the other rotation players this season. Top 8% or so gets an A+, bottom 8% gets an F. " +
+      "Ball Flow, USG%, AST% and how often he runs a play aren't graded. They're gray (Heavy down to Minimal) because " +
+      "having the ball more doesn't automatically make you better. " +
       HOW.help("player")
-    : "Grades show where a team ranks against the rest of the league this season: top ~8% = A+, bottom ~8% = F. " +
-      `The outer grades are historic: A++ / F- = top / bottom 3% of the last ${H.short_window} seasons, ` +
-      `A+++ / F-- = top / bottom 3% of the last ${H.long_window}, compared to each season's league average ` +
-      `(unlocks after ${H.min_games} games). Gray boxes (Heavy to Minimal) show how often, not how good. ` +
+    : "Every grade shows where a team ranks against the rest of the league this season. Top 8% or so gets an A+, bottom 8% gets an F. " +
+      `The grades on the ends are historic. A++ or F- means top or bottom 3% of the last ${H.short_window} seasons, and ` +
+      `A+++ or F-- means top or bottom 3% of the last ${H.long_window} (they show up after ${H.min_games} games). ` +
+      `Gray boxes (Heavy down to Minimal) are about how often, not how good. ` +
       HOW.help("team");
 }
 
@@ -158,6 +158,8 @@ function drawHeader() {
                      sublabel: table.pair_hint || "" }, `data-metric="team"`);
   const statThs = cols.map(c => th(c, `data-metric="${c.metrics[0].key}"`)).join("");
   $("table-head").innerHTML = `${groupRow}<tr>${first}${statThs}</tr>`;
+  const phl = $("pair-hint-line");   // phones show this note above the table instead of in the narrow first header
+  if (phl) { phl.textContent = table.pair_hint || ""; phl.hidden = !table.pair_hint; }
 }
 
 // ---- Table body -------------------------------------------------------------
@@ -181,7 +183,13 @@ function sortedRows() {
   rows.sort((a, b) => {
     if (!currentTable().available && key !== "team") return 0;
     if (key === "team") {
-      const diff = b.team.localeCompare(a.team);                       // A→Z
+      if (isPlayers()) {                                              // players: A→Z by name
+        const diff = b.team.localeCompare(a.team);
+        return state.sortDesc ? -diff : diff;
+      }
+      // teams: by record (win %), best first; more wins breaks ties (friends' feedback, 12/27)
+      const wp = t => t.w / Math.max(t.w + t.l, 1);
+      const diff = (wp(a) - wp(b)) || (a.w - b.w);
       return state.sortDesc ? -diff : diff;
     }
     const pa = a.stats[key]?.percentile, pb = b.stats[key]?.percentile;
@@ -213,11 +221,11 @@ function nameCell(t, rank) {
   if (cf) tip += `\n\n${cf.text}`;
   const rule = (D().contender_rules || {})[state.table] || "";
   const badge = cf?.badge
-    ? `<span class="contender" data-tip="${esc(`Contender: fits the champion profile.\n${rule}`)}">${TROPHY}</span>` : "";
+    ? `<span class="contender" data-tip="${esc(`Contender: looks like past champions.\n${rule}`)}">${TROPHY}</span>` : "";
   const after = isPlayers() ? `<span class="record">${esc(t.meta)}</span>` : `<span class="record">(${t.w}-${t.l})</span>`;
   return `<td><div class="team-cell"${tip ? ` data-tip="${esc(tip)}"` : ""}>
             <span class="rank">${rank}</span>
-            <span class="logo${isPlayers() ? " face" : ""}">${img}<span class="badge">${esc(t.abbr)}</span></span>
+            <span class="logo${isPlayers() ? " face" : ""}">${img}<span class="badge">${esc(t.abbr)}</span>${cf?.badge ? `<span class="trophy-mini">${TROPHY}</span>` : ""}</span>
             <span class="team-name">${esc(t.team)}</span>${badge}
             ${after}
           </div></td>`;
@@ -419,7 +427,7 @@ function metricTip(key) {
   if (key === "team") {
     return isPlayers()
       ? `<strong>Player</strong><p>Name, team and minutes per game. ${HOW.click[0].toUpperCase() + HOW.click.slice(1)} to sort A–Z. ${HOW.hover} a player for a quick summary.</p>`
-      : `<strong>Team (W-L)</strong><p>Team name with its win-loss record. ${HOW.click[0].toUpperCase() + HOW.click.slice(1)} to sort A–Z.</p>`;
+      : `<strong>Team (W-L)</strong><p>Team and its record. ${HOW.click[0].toUpperCase() + HOW.click.slice(1)} to sort by record.</p>`;
   }
   const table = currentTable();
   const col = columns(table).find(c => c.metrics.some(m => m.key === key));
@@ -441,12 +449,29 @@ function metricTip(key) {
 // Column headers get the rich definition box; everything else uses its data-tip text.
 window.TIP_RENDER = t => (t.dataset.metric ? metricTip(t.dataset.metric) : null);
 
-// Show the "swipe for more" hint only when the table is wider than the screen
+// "More stats →": a fade on the right edge plus a button, shown while columns are hidden off
+// to the right; tapping it slides the table over. (The old text hint was easy to miss on phones.)
 function drawSwipeHint() {
   const w = $("stats-table").parentElement;
-  $("swipe-hint").hidden = w.scrollWidth <= w.clientWidth + 2;
+  const more = w.scrollWidth > w.clientWidth + 2;
+  const atEnd = w.scrollLeft + w.clientWidth >= w.scrollWidth - 4;
+  $("swipe-hint").hidden = !more;
+  $("more-cols").hidden = !more || atEnd;
+  $("table-shell").classList.toggle("has-more", more && !atEnd);
 }
 window.addEventListener("resize", drawSwipeHint);
+document.querySelector(".table-wrap").addEventListener("scroll", drawSwipeHint, { passive: true });
+$("more-cols").addEventListener("click", () => {
+  const w = document.querySelector(".table-wrap");
+  w.scrollBy({ left: Math.max(160, w.clientWidth * 0.6), behavior: "smooth" });
+});
+
+// Explainer folds: open on desktop, folded on phones
+function setFolds() {
+  const wide = window.matchMedia("(min-width: 641px)").matches;
+  document.querySelectorAll("details.fold").forEach(d => { if (wide) d.open = true; });
+}
+setFolds();
 
 // Deep links (used by the glossary page): statistics.html#teams/four_factors, #players/creators
 function applyHash() {

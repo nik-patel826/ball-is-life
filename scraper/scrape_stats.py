@@ -47,6 +47,7 @@ from nba_shooting import fetch_shooting
 import playtypes as pt_mod
 import players as pl_mod
 import quadrants as quad_mod
+import sources
 from stars import fetch_advanced
 from teams import TEAMS, logo_url
 from images import first_local
@@ -343,10 +344,13 @@ def main() -> None:
     parser.add_argument("--csv", help="Build from a saved CSV instead of scraping (see STANDARD_COLS)")
     args = parser.parse_args()
 
+    team_note = ""
     if args.csv:
         df, source = load_csv(args.csv), f"Basketball-Reference (snapshot: {Path(args.csv).name})"
     else:
-        df, source = scrape(args.season), f"https://www.basketball-reference.com/leagues/NBA_{args.season}.html"
+        df, team_note = sources.team_table(args.season, scrape)
+        source = ("ESPN box scores via hoopR (Basketball-Reference unavailable)" if "ESPN" in team_note
+                  else f"https://www.basketball-reference.com/leagues/NBA_{args.season}.html")
 
     offline = bool(args.csv)
     ESPN_LOGOS.update(espn_logos(args.season, offline))
@@ -358,24 +362,19 @@ def main() -> None:
 
     # Player data (Basketball-Reference) feeds both team Impact and the Players pages
     adv = per_poss = None
+    player_note = ""
     if not offline:
-        try:
-            time.sleep(3)                        # spacing between Basketball-Reference requests
-            adv = fetch_advanced(args.season)
-            time.sleep(4)                        # Basketball-Reference: under 20 requests a minute
-            per_poss = pl_mod.fetch_per_poss(args.season)
-        except Exception as err:  # noqa: BLE001
-            print(f"Players: Basketball-Reference player tables failed ({err})")
+        time.sleep(3)                            # spacing between Basketball-Reference requests
+        adv, per_poss, player_note = sources.player_tables(args.season, fetch_advanced, pl_mod.fetch_per_poss)
     # Senior Résumé (quadrants): last season's BPM covers players with few minutes this year
     adv_prev = None
-    if adv is not None:
-        try:
-            time.sleep(4)
-            adv_prev = fetch_advanced(args.season - 1)
-        except Exception as err:  # noqa: BLE001
-            print(f"Quadrants: last season's player table failed ({err}); using this season only")
+    if adv is not None and not offline:
+        time.sleep(4)
+        adv_prev = sources.advanced_only(args.season - 1, fetch_advanced)
     try:
-        quads, quads_note = quad_mod.build(args.season, df, adv, adv_prev, offline=offline)
+        has_bpm = adv is not None and "OBPM" in adv and adv["OBPM"].notna().any()
+        quads, quads_note = quad_mod.build(args.season, df, adv if has_bpm else None,
+                                           adv_prev if has_bpm else None, offline=offline)
     except Exception as err:  # noqa: BLE001
         quads, quads_note = None, ""
         print(f"Quadrants: failed ({err})")
@@ -387,6 +386,8 @@ def main() -> None:
     for t in payload["tables"]:
         if t["key"] == "quadrants":
             t["note"] = quads_note
+        elif team_note and t["key"] in ("newbie", "four_factors"):
+            t["note"] = (team_note + " " + (t.get("note") or "")).strip()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     text = json.dumps(payload, indent=2)
@@ -416,6 +417,15 @@ def main() -> None:
                                                            "part", "plain", "group")}
                                      for m in t["metrics"]]}
                         for t in pl_mod.PLAYER_TABLES]}
+    # A table whose stats are all missing today (e.g. BPM on a backup day) is shown as unavailable
+    for t in ppayload.get("tables", []):
+        keys = [m["key"] for m in t.get("metrics", []) if not m.get("role")]
+        if t.get("available") and ppayload.get("rows") and keys and not any(
+                (r.get("stats") or {}).get(k) for r in ppayload["rows"] for k in keys):
+            t["available"] = False
+    if player_note:
+        for t in ppayload.get("tables", []):
+            t["note"] = (player_note + " " + (t.get("note") or "")).strip()
     # Safety net: never replace a good player file with an empty one (a failed download
     # would otherwise publish "0 players"). Keep yesterday's file and say so.
     old = OUT_DIR / "player_stats.json"

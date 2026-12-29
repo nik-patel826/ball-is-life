@@ -33,7 +33,7 @@ def _ext(url: str, content_type: str) -> str:
     return ".jpg"
 
 
-def local_image(url: str | None, folder: str, name: str) -> str | None:
+def local_image(url: str | None, folder: str, name: str, quiet: bool = False) -> str | None:
     """Return a site-relative path to a saved copy of url (downloading it if needed)."""
     if not url:
         return None
@@ -61,7 +61,8 @@ def local_image(url: str | None, folder: str, name: str) -> str | None:
         return f"img/{folder}/{path.name}"
     except Exception as err:  # noqa: BLE001
         _failed.add(url)
-        print(f"  image: could not save {folder}/{safe} ({type(err).__name__}); using the web address")
+        if not quiet:
+            print(f"  image: could not save {folder}/{safe} ({type(err).__name__}); using the web address")
         return f"img/{folder}/{existing[0].name}" if existing else url
 
 
@@ -69,7 +70,9 @@ def first_local(urls: list[str | None], folder: str, name: str) -> str | None:
     """Try several addresses in order; return the first one saved locally (or the first address)."""
     urls = [u for u in urls if u]
     for u in urls:
-        got = local_image(u, folder, name)
+        got = local_image(u, folder, name, quiet=True)
         if got and not got.startswith("http"):
             return got
+    if urls:
+        print(f"  image: could not save {folder}/{name}; using the web address")
     return urls[0] if urls else None

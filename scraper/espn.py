@@ -129,7 +129,7 @@ def parse_scoreboard(payload: dict) -> list[dict]:
     return games
 
 
-def fetch_games(start: date, days: int = 8, odds_window_days: int = 2) -> list[dict]:
+def fetch_games(start: date, days: int = 8, odds_window_days: int = 3) -> list[dict]:
     """All games from `start` (an ET date) through the next `days` days."""
     games = []
     for i in range(days):

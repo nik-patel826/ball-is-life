@@ -27,13 +27,13 @@ def band(grade: str) -> str:
 
 
 OVERALL = {
-    "historically great": "one of the best teams of the last decade",
-    "elite": "one of the league's best teams",
-    "good": "a good team",
-    "average": "a middle-of-the-pack team",
-    "below-average": "a below-average team",
-    "poor": "one of the league's worst teams",
-    "historically bad": "one of the worst teams of the last decade",
+    "historically great": "one of the best teams we've seen in a decade",
+    "elite": "one of the best teams in the league",
+    "good": "a solid team",
+    "average": "right in the middle of the pack",
+    "below-average": "below average",
+    "poor": "one of the worst teams in the league",
+    "historically bad": "one of the worst teams we've seen in a decade",
 }
 
 
@@ -61,21 +61,21 @@ def summarize(table: dict, stats: dict) -> str:
     metrics = [m for m in table["metrics"] if not m.get("role")]
     if table["key"] == "newbie":
         off, de, net = (band(stats[k]["grade"]) for k in ("ortg", "drtg", "nrtg"))
-        ends = f"{off.capitalize()} at both ends" if off == de else f"{off.capitalize()} offense, {de} defense"
-        return f"{ends}. Overall: {OVERALL[net]}."
+        ends = f"{off.capitalize()} on both ends" if off == de else f"{off.capitalize()} offense, {de} defense"
+        return f"{ends}. Overall, {OVERALL[net]}."
 
     off_m = [m for m in metrics if m.get("group") == "Offense"]
     def_m = [m for m in metrics if m.get("group") == "Defense"]
 
     if table["key"] == "shooting":
-        o = _side(off_m, stats, "Shoots best at {name} ({grade})", "worst at {name} ({grade})",
-                  "Shoots about the same everywhere ({grade})")
-        d = _side(def_m, stats, "Defends {name} best ({grade})", "{name} worst ({grade})",
-                  "Defends every zone about the same ({grade})")
+        o = _side(off_m, stats, "Shoots it best from the {name} ({grade})", "worst from the {name} ({grade})",
+                  "Shoots it about the same from everywhere ({grade})")
+        d = _side(def_m, stats, "Guards the {name} best ({grade})", "the {name} worst ({grade})",
+                  "Guards every spot about the same ({grade})")
         return f"{o}. {d}."
 
-    o = _side(off_m, stats, "Offense: best at {name} ({grade})", "weakest at {name} ({grade})",
-              "Offense: even across the board ({grade})")
-    d = _side(def_m, stats, "Defense: best at {name} ({grade})", "weakest at {name} ({grade})",
-              "Defense: even across the board ({grade})")
+    o = _side(off_m, stats, "On offense, best at {name} ({grade})", "weakest at {name} ({grade})",
+              "On offense, pretty even across the board ({grade})")
+    d = _side(def_m, stats, "On defense, best at {name} ({grade})", "weakest at {name} ({grade})",
+              "On defense, pretty even across the board ({grade})")
     return f"{o}. {d}."
