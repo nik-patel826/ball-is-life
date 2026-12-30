@@ -93,6 +93,34 @@ def load_passing(season: int, offline: bool) -> pd.DataFrame | None:
     return None
 
 
+BOX_COLS = {"PTS": "bs_pts", "TRB": "bs_reb", "AST": "bs_ast", "STL": "bs_stl", "BLK": "bs_blk", "TOV": "bs_tov",
+            "PF": "bs_pf", "FG": "bs_fgm", "FGA": "bs_fga", "3P": "bs_3pm", "3PA": "bs_3pa", "FT": "bs_ftm", "FTA": "bs_fta"}
+
+
+def fetch_per_game(season: int) -> pd.DataFrame:
+    """Basketball-Reference per-game table -> Player, Team, bs_* columns (per game)."""
+    url = f"https://www.basketball-reference.com/leagues/NBA_{season}_per_game.html"
+    t = find_table(get_html(url), ["per_game_stats", "per_game"], ["Player", "PTS", "TRB", "AST", "FGA"])
+    t = t.loc[:, ~t.columns.duplicated()]
+    team_col = "Team" if "Team" in t.columns else "Tm"
+    t = t[t["Player"].notna() & (t["Player"] != "Player") & (t["Player"] != "League Average")]
+    t = t.rename(columns={team_col: "Team"})
+    keep = [c for c in BOX_COLS if c in t.columns]
+    out = t[["Player", "Team"] + keep].rename(columns=BOX_COLS).copy()
+    for c in out.columns[2:]:
+        out[c] = pd.to_numeric(out[c], errors="coerce")
+    return out.dropna(subset=["bs_pts"])
+
+
+def add_box_percentages(df: pd.DataFrame) -> pd.DataFrame:
+    """FG%, 3P%, FT% from per-game makes and attempts (blank when he hasn't taken any)."""
+    for pct, made, att in (("bs_fg_pct", "bs_fgm", "bs_fga"), ("bs_3p_pct", "bs_3pm", "bs_3pa"),
+                           ("bs_ft_pct", "bs_ftm", "bs_fta")):
+        if made in df and att in df:
+            df[pct] = 100 * df[made] / df[att].where(df[att] > 0)
+    return df
+
+
 # --------------------------------------------------------------------------- shaping
 def _one_row_per_player(df: pd.DataFrame) -> pd.DataFrame:
     """Traded players: season stats from the combined (2TM/3TM/TOT) row, team = most recent team."""
@@ -106,12 +134,21 @@ def _one_row_per_player(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_player_frame(adv: pd.DataFrame, per_poss: pd.DataFrame, passing: pd.DataFrame | None,
-                       playtypes: pd.DataFrame | None, league_pace: float | None = None) -> pd.DataFrame:
+                       playtypes: pd.DataFrame | None, league_pace: float | None = None,
+                       per_game: pd.DataFrame | None = None) -> pd.DataFrame:
     a = _one_row_per_player(adv)
     p = _one_row_per_player(per_poss).drop(columns=["Team"])
     df = a.merge(p, on="Player", how="left")
     df["mpg"] = df["MP"] / df["G"]
     df["key"] = df["Player"].map(norm_name)
+
+    # Box Score (Level 1): per game, matched by name (accent- and suffix-blind)
+    if per_game is not None and len(per_game):
+        pg = per_game.copy()
+        if "Team" in pg.columns and pg["Team"].astype(str).str.contains("TM|TOT").any():
+            pg = _one_row_per_player(pg)                 # B-Ref: traded players' combined row
+        pg = pg.assign(key=pg["Player"].map(norm_name)).drop(columns=["Player", "Team"], errors="ignore")
+        df = df.merge(add_box_percentages(pg).drop_duplicates("key"), on="key", how="left")
 
     # Points created per assist: exact from NBA.com tracking when we have it
     if passing is not None and len(passing):
@@ -189,6 +226,17 @@ def summarize_player(table: dict, stats: dict) -> str:
         if stats["ast"]["grade"] in ("Heavy", "High") and stats["usg"]["grade"] in ("Moderate", "Light", "Minimal"):
             text += " Pass-first guy. His assists do more of the work than his shots."
         return text
+    if table["key"] == "box_score":
+        pts, reb, ast = (stats.get(k) for k in ("bs_pts", "bs_reb", "bs_ast"))
+        if not (pts and reb and ast):
+            return ""
+        text = f"{pts['display']} points, {reb['display']} rebounds and {ast['display']} assists a game."
+        graded = {k: v for k, v in stats.items() if v}
+        if graded:
+            best = max(graded, key=lambda k: graded[k]["percentile"])
+            label = {m["key"]: m["plain"] for m in table["metrics"]}[best]
+            text += f" Best at {label} ({graded[best]['grade']})."
+        return text
     if table["key"] == "player_impact":
         o, d = stats.get("p_obpm"), stats.get("p_dbpm")
         if not o or not d:
@@ -230,6 +278,8 @@ def build_player_payload(df: pd.DataFrame, season: int, sources: list[str], note
             col = q[m["key"]].astype(float)
             if m.get("poss_col"):                   # player play type: needs 25+ possessions
                 col = col.where(q[m["poss_col"]].fillna(0) >= 25)
+            if m.get("min_col") and m["min_col"] in q:   # e.g. 3P% needs 1+ attempt a game
+                col = col.where(q[m["min_col"]].fillna(0) >= m["min_val"])
             ok = col.notna()
             q[m["key"] + "__pct"] = pd.Series(dtype=float)
             q.loc[ok, m["key"] + "__pct"] = percentile(col[ok], m["higher_better"]).values

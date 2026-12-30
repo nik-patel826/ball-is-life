@@ -450,6 +450,7 @@ def build(games: list[dict], stats: dict, injuries: dict, stars_df, headshots: d
                      "seed": seed.get(h["team"]), "conf": CONFERENCE.get(h["team"]), "stars": hs_},
             "away": {"team": a["team"], "abbr": a["abbr"], "logo": a["logo"], "w": a["w"], "l": a["l"],
                      "seed": seed.get(a["team"]), "conf": CONFERENCE.get(a["team"]), "stars": as_},
+            "tv": g.get("tv") or {},
             "spread": spread_text, "total": (odds or {}).get("total"),
             "margin": round(margin, 1) or 0.0, "margin_source": margin_src,
             "watch": {"score": score, "label": label(score), "components": comp, "stakes_why": st_why,

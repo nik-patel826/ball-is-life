@@ -531,8 +531,7 @@ a.door:hover h2, a.door:focus-visible h2 { color: var(--brand-text); }
 .layout-pairs tbody td:first-child, .layout-pairs thead tr:last-child th:first-child {
   position: sticky; left: 0; z-index: 2; background: var(--panel);
 }
-.layout-pairs thead tr:last-child th:first-child { min-width: 240px; }
-@media (max-width: 640px) { .layout-pairs thead tr:last-child th:first-child { min-width: 0; } }   /* phones: logo + record only, so no reserved width */
+
 .layout-pairs .group-row th.group { text-align: center; font-size: 13px; }
 .layout-pairs th .arrow { white-space: nowrap; }
 
@@ -807,7 +806,7 @@ details.fold > summary { display: none; }
 /* Desktop: long player names wrap to two lines in the wide two-box table so it fits without scrolling */
 @media (min-width: 641px) {
   .players.layout-pairs .team-name, .layout-pairs .players .team-name { white-space: normal; max-width: 150px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; }
-  .layout-pairs .team-cell { white-space: normal; }
+  .players.layout-pairs .team-cell { white-space: normal; }
   .players.layout-pairs .team-cell { display: grid; grid-template-columns: auto auto 1fr; justify-items: start; column-gap: 0; align-items: center; }
   .players.layout-pairs .rank, .players.layout-pairs .logo { grid-row: 1 / span 2; }
   .players.layout-pairs .team-name { grid-column: 3; align-self: end; }
@@ -820,3 +819,39 @@ details.fold > summary { display: none; }
   .pair-hint-line:not([hidden]) { display: block; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
   .layout-pairs thead th:first-child .sublabel { display: none; }
 }
+
+/* Desktop: the first column shrinks to fit the team or player name, so the stat columns get the extra room */
+@media (min-width: 641px) {
+  tbody td:first-child, thead tr:last-child th:first-child { width: 1%; }
+  /* Two-box team tables: city on top, nickname below, record always on one line */
+  .layout-pairs:not(.players) .team-name .city, .layout-pairs:not(.players) .team-name .nick { display: block; line-height: 1.15; }
+  .layout-pairs:not(.players) .team-name { white-space: nowrap; display: inline-block; min-width: 120px; }   /* records line up in a column */
+  .layout-pairs:not(.players) .team-cell { white-space: nowrap; }
+  .record { white-space: nowrap; }
+}
+
+th .nw { white-space: nowrap; }   /* keeps "(Non-RA)" on one line */
+
+/* Where to watch (Schedule level 1) */
+.line b.tvname { font-size: 18px; }
+.line small { max-width: 170px; overflow: hidden; text-overflow: ellipsis; margin-left: auto; }
+@media (max-width: 640px) { .line b.tvname { font-size: 15px; } .line small { font-size: 12px; max-width: 120px; } }
+
+/* Glossary: "How it's built" entries read differently from the terms */
+.gterm.method { border-left: 3px solid #3fb8a8; background: linear-gradient(90deg, rgba(63,184,168,.08), transparent 40%); }
+.gterm.method p { margin: 8px 0; }
+.gtag { display: inline-block; font-family: "Quantico", sans-serif; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
+        color: #3fb8a8; border: 1px solid #3fb8a8; border-radius: 4px; padding: 1px 6px; margin-bottom: 4px; }
+.gterm.flash { box-shadow: 0 0 0 2px #3fb8a8; scroll-margin-top: 120px; }
+.method-link { display: inline-block; margin-top: 6px; color: var(--brand-text); }
+
+/* Sources footer (every page) */
+.site-footer { max-width: 1140px; margin: 40px auto 24px; padding: 16px 20px 0; border-top: 1px solid var(--line);
+               color: var(--muted); font-size: 13px; line-height: 1.5; }
+.site-footer p { margin: 0 0 6px; }
+.site-footer b { font-family: "Quantico", sans-serif; font-weight: 700; color: var(--text); }
+.site-footer a { color: var(--muted); text-decoration: underline; }
+.site-footer a:hover { color: var(--brand-text); }
+
+/* "Too few": sample too small to grade (play types, 3P%/FT%) */
+.stat.too-few { font-size: 12px; font-style: italic; color: var(--muted); white-space: nowrap; }

@@ -165,3 +165,23 @@ if __name__ == "__main__":
         d = (m[c + "_hoopr"] - m[c + "_bref"]).abs()
         r = np.corrcoef(m[c + "_hoopr"], m[c + "_bref"])[0, 1]
         print(f"  {c:8s} mean |diff| {d.mean():.3f}   max {d.max():.3f}   corr {r:.4f}")
+
+
+def per_game(season: int, offline: bool = False) -> pd.DataFrame | None:
+    """Per-game box score averages from ESPN player box scores (all teams combined)."""
+    from players import BOX_COLS
+    pb = hoopr.load("player_box", season, offline)
+    if pb is None or pb.empty:
+        return None
+    pb = pb[pb["season_type"] == 2].copy()
+    src = {"points": "PTS", "rebounds": "TRB", "assists": "AST", "steals": "STL", "blocks": "BLK",
+           "turnovers": "TOV", "fouls": "PF", "field_goals_made": "FG", "field_goals_attempted": "FGA",
+           "three_point_field_goals_made": "3P", "three_point_field_goals_attempted": "3PA",
+           "free_throws_made": "FT", "free_throws_attempted": "FTA"}
+    for c in list(src) + ["minutes"]:
+        pb[c] = pd.to_numeric(pb.get(c), errors="coerce").fillna(0)
+    pb = pb[pb["minutes"] > 0]
+    g = pb.groupby("athlete_id")
+    out = g[list(src)].sum().div(g["game_id"].nunique(), axis=0).rename(columns=src)
+    out["Player"] = g["athlete_display_name"].last()
+    return out.rename(columns=BOX_COLS).reset_index(drop=True)

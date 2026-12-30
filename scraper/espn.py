@@ -92,6 +92,20 @@ def fetch_odds(event_id: str, home_abbr: str, away_abbr: str) -> dict | None:
     return None
 
 
+# --------------------------------------------------------------------------- tv
+def parse_broadcasts(comp: dict) -> dict:
+    """ESPN's broadcasts -> {'national': ['NBA TV'], 'home': ['KJZZ-TV'], 'away': ['MNMT'], 'league_pass': True}"""
+    tv = {"national": [], "home": [], "away": [], "league_pass": False}
+    for b in comp.get("broadcasts") or []:
+        market = (b.get("market") or "").lower()
+        for name in b.get("names") or []:
+            if "league pass" in name.lower():
+                tv["league_pass"] = True
+            elif market in tv and name not in tv[market]:
+                tv[market].append(name)
+    return tv
+
+
 # --------------------------------------------------------------------------- games
 def parse_scoreboard(payload: dict) -> list[dict]:
     games = []
@@ -112,6 +126,7 @@ def parse_scoreboard(payload: dict) -> list[dict]:
             if odds:
                 break
         games.append({
+            "tv": parse_broadcasts(comp),
             "id": str(ev.get("id")),
             "date_et": tip.date().isoformat(),
             "time_et": tip.strftime("%I:%M %p ET").lstrip("0"),

@@ -137,7 +137,7 @@ function drawHeader() {
     const sorted = col.metrics.some(m => m.key === state.sortKey);
     const pairHint = "";
     return `<th data-key="${col.key}" data-col="${col.pair || col.key}" class="${sorted ? "sorted" : ""}" tabindex="0" ${extra}>` +
-      `${esc(col.label)}${arrow(col)}${col.sublabel ? `<small class="sublabel">${esc(col.sublabel)}</small>` : ""}${pairHint}</th>`;
+      `${esc(col.label).replace(/\(([^)]*)\)/, '<span class="nw">($1)</span>')}${arrow(col)}${col.sublabel ? `<small class="sublabel">${esc(col.sublabel)}</small>` : ""}${pairHint}</th>`;
   };
 
   // Optional top row: "Offense" / "Defense" spanning their columns
@@ -207,6 +207,22 @@ const TROPHY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5
 // Tables that show the contender badge + hover checklist (Newbie and Four Factors)
 const isContenderTable = () => !isPlayers() && ["newbie", "four_factors"].includes(state.table);
 
+// "How it's built" entries in the glossary, linked from the table intro
+const METHOD_LINKS = {
+  newbie: ["How the Contender trophy works", "how-the-contender-trophy-is-calculated"],
+  four_factors: ["How the Contender trophy works", "how-the-contender-trophy-is-calculated"],
+  quadrants: ["How Quadrants are calculated", "how-quadrants-are-calculated"],
+};
+
+// Wide two-box team tables show the city on top and the nickname underneath, so every row looks the same
+function teamNameHtml(t) {
+  const isPairs = (D().tables.find(x => x.key === state.table) || {}).layout === "pairs";
+  if (isPlayers() || !isPairs) return esc(t.team);
+  const nick = /Trail Blazers$/.test(t.team) ? "Trail Blazers" : t.team.split(" ").pop();
+  const city = t.team.slice(0, t.team.length - nick.length).trim();
+  return `<span class="city">${esc(city)}</span><span class="nick">${esc(nick)}</span>`;
+}
+
 function nameCell(t, rank) {
   // Abbreviation badge shows until the logo / headshot loads (or forever, if it can't).
   const img = t.logo
@@ -226,7 +242,7 @@ function nameCell(t, rank) {
   return `<td><div class="team-cell"${tip ? ` data-tip="${esc(tip)}"` : ""}>
             <span class="rank">${rank}</span>
             <span class="logo${isPlayers() ? " face" : ""}">${img}<span class="badge">${esc(t.abbr)}</span>${cf?.badge ? `<span class="trophy-mini">${TROPHY}</span>` : ""}</span>
-            <span class="team-name">${esc(t.team)}</span>${badge}
+            <span class="team-name">${teamNameHtml(t)}</span>${badge}
             ${after}
           </div></td>`;
 }
@@ -234,8 +250,12 @@ function nameCell(t, rank) {
 function statBox(t, m) {
   const s = t.stats[m.key];
   if (!s) {
-    const why = isPlayers() && m.pair ? "Not enough possessions to grade (needs 25+)" : "No data";
-    return `<span class="stat empty-stat" data-tip="${esc(`${t.team} · ${m.label}\n${why}`)}">–</span>`;
+    // Too small a sample to grade: say so in the box instead of a bare dash
+    const fewTrips = /playtypes/.test(state.table) && m.part === "ppp";
+    const fewShots = m.key === "bs_3p_pct" || m.key === "bs_ft_pct";
+    const why = fewTrips ? (isPlayers() ? "Not enough possessions to grade yet (needs 25+)" : "Not enough possessions to grade yet (needs about 8 games' worth of this play type)")
+      : fewShots ? "Not enough attempts to grade (needs 1+ a game)" : "No data";
+    return `<span class="stat empty-stat${fewTrips || fewShots ? " too-few" : ""}" data-tip="${esc(`${t.team} · ${m.label}\n${why}`)}">${fewTrips || fewShots ? "Too few" : "–"}</span>`;
   }
   // The color always comes from the grade, so it never changes with the toggle.
   const shown = state.mode === "raw" ? s.display : s.grade;
@@ -306,6 +326,8 @@ function render() {
   drawMeta();
   drawHint();
   $("blurb").textContent = table.blurb;
+  const ml = isPlayers() ? null : METHOD_LINKS[table.key];
+  if (ml) $("blurb").insertAdjacentHTML("beforeend", ` <a class="method-link" href="glossary.html#${ml[1]}">${ml[0]} →</a>`);
   $("note").textContent = table.note || "";
   $("note").hidden = !table.note;
   $("player-filters").hidden = !isPlayers();

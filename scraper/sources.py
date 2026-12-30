@@ -75,3 +75,26 @@ def advanced_only(season: int, fetch_adv) -> pd.DataFrame | None:
     """For build_schedule's star lists and last season's BPM: B-Ref -> saved copy -> hoopR."""
     adv, _, _ = player_tables(season, fetch_adv, None, need_per_poss=False)
     return adv
+
+
+def per_game(season: int, fetch_pg) -> pd.DataFrame | None:
+    """Box Score (players Level 1): B-Ref per game -> saved copy -> ESPN box scores (hoopR)."""
+    try:
+        df = fetch_pg(season)
+        save_copy(f"bref_per_game_{season}", df)
+        return df
+    except Exception as err:  # noqa: BLE001
+        print(f"Box Score: Basketball-Reference failed ({err})")
+    saved = load_copy(f"bref_per_game_{season}")
+    if saved:
+        print(f"Box Score: using the saved Basketball-Reference copy from {saved[1]}")
+        return saved[0]
+    try:
+        import hoopr_stats
+        df = hoopr_stats.per_game(season)
+        if df is not None and len(df):
+            print("Box Score: computed from ESPN box scores (hoopR) instead")
+            return df
+    except Exception as err:  # noqa: BLE001
+        print(f"Box Score: hoopR fallback failed ({err})")
+    return None

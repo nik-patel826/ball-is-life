@@ -236,8 +236,8 @@ def _playtype_pair(side: str, key: str, label: str, player: bool = False) -> lis
         "plain": label if off else f"defending {label}",
         "higher_better": off, "fmt": "{:.2f}",
         "definition": (("Points per trip when he runs it. Needs 25+ trips to get a grade." if player else
-                        "Points per trip when this team runs it." if off else
-                        "Points per trip opponents score running it against this team. Lower is better.")),
+                        "Points per trip when this team runs it. Needs about 8 games' worth of this play type to get a grade." if off else
+                        "Points per trip opponents score running it against this team. Lower is better. Needs about 8 games' worth of this play type to get a grade.")),
         "formula": "PPP = points ÷ possessions of this type",
     }
     if player:
@@ -352,6 +352,55 @@ IMPACT = {
 
 TABLES = [NEWBIE, SHOOTING, FOUR_FACTORS, QUADRANTS, PLAYTYPES]
 
+# Level 1 (players): Box Score. The one place on the site that's PER GAME (decided 12/29): it's the
+# familiar starting point, the numbers people see on TV. Everything is colored by grade; turnovers and
+# fouls flip (fewer is better). Shooting percentages need a minimum number of attempts to be graded.
+BOX_SCORE = {
+    "key": "box_score",
+    "label": "Box Score",
+    "level": 1,
+    "next": "Want to know how much of the offense runs through a player, and how much it produces? Creators "
+            "goes past points and assists.",
+    "blurb": "The numbers you know, per game: points, rebounds, assists, steals, blocks, turnovers, fouls and "
+             "shooting. Colored by where a player ranks among rotation players this season. Turnovers and fouls "
+             "flip, so fewer gets the better color.",
+    "default_sort": "bs_pts",
+    "source": "Basketball-Reference (per game)",
+    "metrics": [
+        {"key": "bs_pts", "label": "PTS", "sublabel": "per game", "plain": "scoring", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Points per game.", "formula": "total points ÷ games"},
+        {"key": "bs_reb", "label": "REB", "sublabel": "per game", "plain": "rebounding", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Rebounds per game, offense and defense together.", "formula": "total rebounds ÷ games"},
+        {"key": "bs_ast", "label": "AST", "sublabel": "per game", "plain": "passing", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Assists per game: passes that lead right to a made basket.", "formula": "total assists ÷ games"},
+        {"key": "bs_stl", "label": "STL", "sublabel": "per game", "plain": "steals", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Steals per game.", "formula": "total steals ÷ games"},
+        {"key": "bs_blk", "label": "BLK", "sublabel": "per game", "plain": "blocks", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Blocked shots per game.", "formula": "total blocks ÷ games"},
+        {"key": "bs_tov", "label": "TOV", "sublabel": "per game", "plain": "protecting the ball", "higher_better": False, "fmt": "{:.1f}",
+         "definition": "Turnovers per game. Fewer is better, so the colors flip. Guys who handle the ball a lot "
+                       "turn it over more, so check Creators before calling a star careless.",
+         "formula": "total turnovers ÷ games"},
+        {"key": "bs_pf", "label": "PF", "sublabel": "per game", "plain": "avoiding fouls", "higher_better": False, "fmt": "{:.1f}",
+         "definition": "Personal fouls per game. Fewer is better, so the colors flip.", "formula": "total fouls ÷ games"},
+        {"key": "bs_fg_pct", "label": "FG%", "sublabel": "makes/att", "plain": "shooting", "higher_better": True, "fmt": "{:.1f}%",
+         "sub": ["bs_fgm", "bs_fga"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per game",
+         "definition": "Share of his shots that go in (free throws not included). The small numbers are makes "
+                       "and attempts per game. Big men who live at the rim shoot a higher FG% than guards who shoot threes.",
+         "formula": "FGM ÷ FGA"},
+        {"key": "bs_3p_pct", "label": "3P%", "sublabel": "makes/att", "plain": "three-point shooting", "higher_better": True,
+         "fmt": "{:.1f}%", "sub": ["bs_3pm", "bs_3pa"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per game",
+         "min_col": "bs_3pa", "min_val": 1.0,
+         "definition": "Share of his threes that go in. Needs at least 1 attempt a game to get a color.",
+         "formula": "3PM ÷ 3PA"},
+        {"key": "bs_ft_pct", "label": "FT%", "sublabel": "makes/att", "plain": "free throw shooting", "higher_better": True,
+         "fmt": "{:.1f}%", "sub": ["bs_ftm", "bs_fta"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per game",
+         "min_col": "bs_fta", "min_val": 1.0,
+         "definition": "Share of his free throws that go in. Needs at least 1 attempt a game to get a color.",
+         "formula": "FTM ÷ FTA"},
+    ],
+}
+
 # ---------------------------------------------------------------------------
 # Players track. Grades are percentiles among qualified rotation players.
 # "role": True marks stats where a high grade means a BIGGER ROLE, not better.
@@ -359,7 +408,7 @@ TABLES = [NEWBIE, SHOOTING, FOUR_FACTORS, QUADRANTS, PLAYTYPES]
 CREATORS = {
     "key": "creators",
     "label": "Creators",
-    "level": 1,
+    "level": 2,
     "next": "Want to see what a player does best with the ball? Playtypes grades him on every way a possession can end.",
     "blurb": "How much of the offense flows through a player, and how much it produces. Ball Flow counts every "
              "trip that ends with him: a shot, a trip to the line, a turnover, or a pass to a made basket. "
@@ -393,7 +442,7 @@ CREATORS = {
 PLAYER_PLAYTYPES = {
     "key": "player_playtypes",
     "label": "Playtypes",
-    "level": 2,
+    "level": 3,
     "next": "Want one number for each side of the ball? Impact rolls a player's whole box score into offense "
             "and defense value.",
     "layout": "pairs",
@@ -404,13 +453,13 @@ PLAYER_PLAYTYPES = {
     "metrics": [m for k, lbl in PLAYTYPE_LABELS for m in _playtype_pair("off", k, lbl, player=True)],
 }
 
-# Level 3 (players): Impact. Box Plus-Minus and Win Shares from Basketball-Reference,
+# Level 4 (players): Impact. Box Plus-Minus and Win Shares from Basketball-Reference,
 # split into offense (top box) and defense (bottom box). Win Shares are converted to
 # per 100 possessions (the site's rule) using the league's pace.
 PLAYER_IMPACT = {
     "key": "player_impact",
     "label": "Impact",
-    "level": 3,
+    "level": 4,
     "next": "",
     "blurb": "The all-in-one numbers: Box Plus-Minus (points per 100 possessions a player adds compared with an "
              "average player) and Win Shares (wins he creates), each split into offense and defense.",
@@ -439,7 +488,7 @@ PLAYER_IMPACT = {
     ],
 }
 
-PLAYER_TABLES = [CREATORS, PLAYER_PLAYTYPES, PLAYER_IMPACT]
+PLAYER_TABLES = [BOX_SCORE, CREATORS, PLAYER_PLAYTYPES, PLAYER_IMPACT]
 
 
 # ---------------------------------------------------------------------------

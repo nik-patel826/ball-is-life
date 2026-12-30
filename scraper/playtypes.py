@@ -46,6 +46,7 @@ PLAYTYPES = [
 ]
 
 PLAYER_MIN_POSS = 25        # a player needs 25+ possessions of a type to be graded on it
+TEAM_MIN_GAMES = 8          # a team needs 8 games' worth of a play type (league avg per game x 8) to be graded on it
 
 
 def _params(season: str, playtype: str, who: str, grouping: str) -> dict:
@@ -61,9 +62,17 @@ def fetch_team(season_end_year: int) -> pd.DataFrame:
         for side, grouping in (("off", "offensive"), ("def", "defensive")):
             df = nbacom.frame(nbacom.get("synergyplaytypes", _params(season, nba_type, "T", grouping)))
             nbacom.need(df, ["TEAM_ID", "PPP", "POSS_PCT"], f"team {nba_type} {grouping}")
+            ppp = pd.to_numeric(df["PPP"])
+            if {"POSS", "GP"} <= set(df.columns):
+                # Minimum depends on the play type: 8 games' worth at the league's average rate for it
+                # (post-ups are rarer than spot-ups, so they need fewer trips). Too few -> no grade yet;
+                # the gray frequency box still shows.
+                poss = pd.to_numeric(df["POSS"]).fillna(0)
+                per_game = poss.sum() / max(pd.to_numeric(df["GP"]).fillna(0).sum(), 1)
+                ppp = ppp.where(poss >= TEAM_MIN_GAMES * per_game)
             df = pd.DataFrame({
                 "Team": df["TEAM_ID"].astype(int).map(TEAM_NAME_BY_ID),
-                f"{side}_{key}": pd.to_numeric(df["PPP"]),
+                f"{side}_{key}": ppp,
                 f"{side}_{key}_freq": pd.to_numeric(df["POSS_PCT"]) * 100,
             }).dropna(subset=["Team"])
             out = df if out is None else out.merge(df, on="Team", how="outer")

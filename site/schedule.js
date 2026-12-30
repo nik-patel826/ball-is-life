@@ -16,7 +16,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 
 const LEVELS = [
   { key: "games", level: 1, label: "Games",
-    blurb: "Every game on the slate, with tip-off time (Eastern) and the spread, which is how many points the favorite is expected to win by.",
+    blurb: "Every game on the slate, with tip-off time (Eastern) and where to watch. National TV shows up first; otherwise you get each team's local channel, and League Pass covers the rest.",
     next: "Which of these is actually worth watching? Watchability scores every game from 0 to 10." },
   { key: "watch", level: 2, label: "Watchability",
     blurb: "How worth watching each game is, out of 10. It mixes Excitement (how close it should be, 25%), Quality (are both teams actually good, 35%), Stars (who's playing tonight, 30%) and Stakes (10%). An 8 means it beats 80% of games since 2015-16. A superstar playing bumps any game to at least Background, and Primetime needs two decent teams.",
@@ -84,7 +84,7 @@ const tags = g => [
 const LABEL_COLORS = { "Primetime": ["#1e6fd9", "#fff"], "Worth it": ["#43a047", "#fff"], "Background": ["#fdd835", "#111"],
                        "Skip": ["#fb8c00", "#111"], "Why?": ["#b71c1c", "#fff"] };
 
-// Scoreboard-style header shared by every level: away on top, home below, spread on the right.
+// Scoreboard-style header shared by every level: away on top, home below; the channel (Level 1) or spread on the right.
 // Days from today (ET, the visitor's clock) to a game's date "YYYY-MM-DD"
 function daysAway(d) {
   if (!d) return 0;
@@ -93,11 +93,23 @@ function daysAway(d) {
   return Math.round((new Date(y, m - 1, dd) - today) / 86400000);
 }
 
+// Where to watch (Level 1). National TV if there is one; otherwise each team's local channel.
+function tvBlock(g) {
+  const tv = g.tv || {};
+  if ((tv.national || []).length) return `<b class="tvname">${esc(tv.national.join(" / "))}</b>`;
+  const locals = [["away", g.away.abbr], ["home", g.home.abbr]]
+    .filter(([k]) => (tv[k] || []).length)
+    .map(([k, abbr]) => `<small>${esc(abbr)}: ${esc(tv[k][0])}</small>`).join("");
+  if (locals) return `<b class="tvname">Local TV</b>${locals}${tv.league_pass ? `<small>League Pass</small>` : ""}`;
+  if (tv.league_pass) return `<b class="tvname">League Pass</b>`;
+  return `<span class="muted noline">Channel<br>not listed</span>`;
+}
+
 // Level 2 adds the watchability score on the left.
-function cardHead(g, withScore) {
+function cardHead(g, withScore, showTv) {
   const team = (t, home) => `<div class="trow">${home ? `<span class="at">@</span>` : `<span class="at"></span>`}${logo(t)}
       <span class="nm">${esc(t.team)}</span><span class="abbr">${esc(t.abbr)}</span><span class="rec">${t.w}-${t.l}</span></div>`;
-  const line = g.spread
+  const line = showTv ? tvBlock(g) : g.spread
     ? `<b>${esc(g.spread)}</b>${g.total ? `<small>O/U ${esc(g.total)}</small>` : ""}`
     : `<span class="muted noline">${daysAway(g.date) >= 2 ? "Line comes<br>closer to tip" : "Line not<br>posted yet"}</span>`;
   let score = "";
@@ -113,7 +125,7 @@ function cardHead(g, withScore) {
 }
 
 // ---- Level 1: Games -------------------------------------------------------------
-const gameCard = g => `<article class="game">${cardHead(g, false)}</article>`;
+const gameCard = g => `<article class="game">${cardHead(g, false, true)}</article>`;
 
 // ---- Level 2: Watchability --------------------------------------------------------
 const COMP_INFO = {
@@ -219,6 +231,9 @@ function render() {
   const row = $("level-tabs"), on = row.querySelector(".on");   // phones: keep the current tab in view
   if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
   $("blurb").textContent = L.blurb;
+  if (L.key === "watch") $("blurb").insertAdjacentHTML("beforeend",
+    ` <a class="method-link" href="glossary.html#how-watchability-is-calculated">How Watchability is calculated →</a>
+      <a class="method-link" href="glossary.html#how-excitement-is-calculated-win-probability-and-wpa">How the Excitement model works →</a>`);
   drawDates();
   drawMyNext();
 
