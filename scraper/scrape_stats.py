@@ -420,9 +420,7 @@ def main() -> None:
         passing = pl_mod.load_passing(args.season, offline)
         player_pt, player_pt_note = pt_mod.load_player(args.season, offline)
         pace = float(df["Pace"].mean()) if "Pace" in df else None
-        time.sleep(4)                            # spacing between Basketball-Reference requests
-        per_game = sources.per_game(args.season, pl_mod.fetch_per_game)
-        frame = pl_mod.build_player_frame(adv, per_poss, passing, player_pt, league_pace=pace, per_game=per_game)
+        frame = pl_mod.build_player_frame(adv, per_poss, passing, player_pt, league_pace=pace)
         ppayload = pl_mod.build_player_payload(frame, args.season,
                                                ["Basketball-Reference", "NBA.com stats"], player_pt_note)
     else:

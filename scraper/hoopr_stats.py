@@ -78,7 +78,7 @@ def team_table(season: int, offline: bool = False, before: str | None = None) ->
 
 # --------------------------------------------------------------------------- players
 P_NUM = {"minutes": "MP", "points": "PTS", "field_goals_made": "FGM", "field_goals_attempted": "FGA",
-         "three_point_field_goals_made": "3PM", "free_throws_made": "FTM", "free_throws_attempted": "FTA",
+         "three_point_field_goals_made": "3PM", "three_point_field_goals_attempted": "3PA", "free_throws_made": "FTM", "free_throws_attempted": "FTA",
          "offensive_rebounds": "ORB", "defensive_rebounds": "DRB", "rebounds": "TRB", "assists": "AST",
          "steals": "STL", "blocks": "BLK", "turnovers": "TOV", "fouls": "PF"}
 
@@ -149,8 +149,12 @@ def player_tables(season: int, offline: bool = False) -> tuple[pd.DataFrame, pd.
     for c in ("Age", "Pos", "OBPM", "DBPM", "OWS", "DWS"):
         adv[c] = np.nan
     pp = p[["Player", "Team"]].copy()
-    for c in ("FGA", "FTA", "TOV", "AST", "PTS"):
-        pp[c] = 100 * p[c] / p["poss_on"]
+    # Per 100 possessions on the floor, named like B-Ref's per-100 table (Creators + Box Score)
+    for c, out in (("FGA", "FGA"), ("FTA", "FTA"), ("TOV", "TOV"), ("AST", "AST"), ("PTS", "PTS"),
+                   ("TRB", "TRB"), ("STL", "STL"), ("BLK", "BLK"), ("PF", "PF"), ("FGM", "FG"),
+                   ("3PM", "3P"), ("3PA", "3PA"), ("FTM", "FT")):
+        if c in p.columns:
+            pp[out] = 100 * p[c] / p["poss_on"]
     return adv.replace([np.inf, -np.inf], np.nan), pp.replace([np.inf, -np.inf], np.nan)
 
 
@@ -166,22 +170,3 @@ if __name__ == "__main__":
         r = np.corrcoef(m[c + "_hoopr"], m[c + "_bref"])[0, 1]
         print(f"  {c:8s} mean |diff| {d.mean():.3f}   max {d.max():.3f}   corr {r:.4f}")
 
-
-def per_game(season: int, offline: bool = False) -> pd.DataFrame | None:
-    """Per-game box score averages from ESPN player box scores (all teams combined)."""
-    from players import BOX_COLS
-    pb = hoopr.load("player_box", season, offline)
-    if pb is None or pb.empty:
-        return None
-    pb = pb[pb["season_type"] == 2].copy()
-    src = {"points": "PTS", "rebounds": "TRB", "assists": "AST", "steals": "STL", "blocks": "BLK",
-           "turnovers": "TOV", "fouls": "PF", "field_goals_made": "FG", "field_goals_attempted": "FGA",
-           "three_point_field_goals_made": "3P", "three_point_field_goals_attempted": "3PA",
-           "free_throws_made": "FT", "free_throws_attempted": "FTA"}
-    for c in list(src) + ["minutes"]:
-        pb[c] = pd.to_numeric(pb.get(c), errors="coerce").fillna(0)
-    pb = pb[pb["minutes"] > 0]
-    g = pb.groupby("athlete_id")
-    out = g[list(src)].sum().div(g["game_id"].nunique(), axis=0).rename(columns=src)
-    out["Player"] = g["athlete_display_name"].last()
-    return out.rename(columns=BOX_COLS).reset_index(drop=True)

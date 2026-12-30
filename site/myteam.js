@@ -46,7 +46,7 @@
     },
     mount(select) {
       if (!select) return;
-      select.innerHTML = `<option value="">Pick your team…</option>` +
+      select.innerHTML = `<option value="">Highlight my team…</option>` +
         TEAMS.map(([n]) => `<option value="${n}">${n}</option>`).join("");
       select.value = team;
       select.addEventListener("change", () => MyTeam.set(select.value));

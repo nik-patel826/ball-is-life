@@ -29,8 +29,8 @@
         <p class="meta" id="meta">Loading…</p>
         <!-- My team: highlighted everywhere, remembered in this browser (myteam.js) -->
         <div class="my-team-row">
-          <label class="my-team-pick"><span class="star" aria-hidden="true">★</span><span class="vh">My team</span>
-            <select class="my-team" id="my-team" aria-label="My team"></select></label>
+          <label class="my-team-pick"><span class="star" aria-hidden="true">★</span><span class="vh">Highlight my team</span>
+            <select class="my-team" id="my-team" aria-label="Highlight my team"></select></label>
           <button type="button" class="my-find" id="my-find" hidden>Find in table ↓</button>
         </div>
       </div>
@@ -62,8 +62,9 @@
 
     <!-- Players only: filter by team or search a name -->
     <div class="player-filters" id="player-filters" hidden>
-      <label>Team <select id="team-filter"></select></label>
+      <label>Show only <select id="team-filter"></select></label>
       <label>Player <input id="player-search" type="search" placeholder="Search a name" autocomplete="off"></label>
+      <span class="player-count" id="player-count"></span>
     </div>
     <p class="note" id="note" hidden></p>
 
@@ -370,7 +371,7 @@
   <!-- Watermark, on every page -->
   <footer class="site-footer">
     <p><b>Sources.</b> Team and player stats, Box Plus-Minus and awards: <a href="https://www.basketball-reference.com" target="_blank" rel="noopener">Basketball-Reference</a>. Shooting zones, play types, passing, logos and headshots: <a href="https://www.nba.com/stats" target="_blank" rel="noopener">NBA.com Stats</a>. Schedule, lines, TV, injuries and rosters: <a href="https://www.espn.com/nba/" target="_blank" rel="noopener">ESPN</a>. Play-by-play and box scores for the models and backups: <a href="https://hoopr.sportsdataverse.org" target="_blank" rel="noopener">hoopR / SportsDataverse</a>.</p>
-    <p>Updated daily. Not affiliated with the NBA or any team. Built by Nikunj Patel.</p>
+    <p>Updated daily. Not affiliated with the NBA or any team. Built by Nikunj Patel · <a href="https://x.com/numberswithnik" target="_blank" rel="noopener">@numberswithnik</a> on X.</p>
   </footer>
   <div class="watermark" aria-hidden="true">The Clinik · by Nikunj Patel</div>
 

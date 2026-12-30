@@ -53,10 +53,13 @@ def fetch_per_poss(season: int) -> pd.DataFrame:
     t = t.loc[:, ~t.columns.duplicated()]
     team_col = "Team" if "Team" in t.columns else "Tm"
     t = t[t["Player"].notna() & (t["Player"] != "Player") & (t["Player"] != "League Average")]
-    t = t.rename(columns={team_col: "Team"})[["Player", "Team", "FGA", "FTA", "TOV", "AST", "PTS"]].copy()
-    for c in ("FGA", "FTA", "TOV", "AST", "PTS"):
+    # Creators uses FGA/FTA/TOV/AST/PTS; Box Score (Level 1) uses the rest. All per 100 possessions.
+    want = ["FGA", "FTA", "TOV", "AST", "PTS", "TRB", "STL", "BLK", "PF", "FG", "3P", "3PA", "FT"]
+    t = t.rename(columns={team_col: "Team"})
+    t = t[["Player", "Team"] + [c for c in want if c in t.columns]].copy()
+    for c in t.columns[2:]:
         t[c] = pd.to_numeric(t[c], errors="coerce")
-    return t.dropna()
+    return t.dropna(subset=["FGA", "FTA", "TOV", "AST", "PTS"])
 
 
 def fetch_passing(season_end_year: int) -> pd.DataFrame:
@@ -97,21 +100,6 @@ BOX_COLS = {"PTS": "bs_pts", "TRB": "bs_reb", "AST": "bs_ast", "STL": "bs_stl", 
             "PF": "bs_pf", "FG": "bs_fgm", "FGA": "bs_fga", "3P": "bs_3pm", "3PA": "bs_3pa", "FT": "bs_ftm", "FTA": "bs_fta"}
 
 
-def fetch_per_game(season: int) -> pd.DataFrame:
-    """Basketball-Reference per-game table -> Player, Team, bs_* columns (per game)."""
-    url = f"https://www.basketball-reference.com/leagues/NBA_{season}_per_game.html"
-    t = find_table(get_html(url), ["per_game_stats", "per_game"], ["Player", "PTS", "TRB", "AST", "FGA"])
-    t = t.loc[:, ~t.columns.duplicated()]
-    team_col = "Team" if "Team" in t.columns else "Tm"
-    t = t[t["Player"].notna() & (t["Player"] != "Player") & (t["Player"] != "League Average")]
-    t = t.rename(columns={team_col: "Team"})
-    keep = [c for c in BOX_COLS if c in t.columns]
-    out = t[["Player", "Team"] + keep].rename(columns=BOX_COLS).copy()
-    for c in out.columns[2:]:
-        out[c] = pd.to_numeric(out[c], errors="coerce")
-    return out.dropna(subset=["bs_pts"])
-
-
 def add_box_percentages(df: pd.DataFrame) -> pd.DataFrame:
     """FG%, 3P%, FT% from per-game makes and attempts (blank when he hasn't taken any)."""
     for pct, made, att in (("bs_fg_pct", "bs_fgm", "bs_fga"), ("bs_3p_pct", "bs_3pm", "bs_3pa"),
@@ -134,21 +122,18 @@ def _one_row_per_player(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_player_frame(adv: pd.DataFrame, per_poss: pd.DataFrame, passing: pd.DataFrame | None,
-                       playtypes: pd.DataFrame | None, league_pace: float | None = None,
-                       per_game: pd.DataFrame | None = None) -> pd.DataFrame:
+                       playtypes: pd.DataFrame | None, league_pace: float | None = None) -> pd.DataFrame:
     a = _one_row_per_player(adv)
     p = _one_row_per_player(per_poss).drop(columns=["Team"])
     df = a.merge(p, on="Player", how="left")
     df["mpg"] = df["MP"] / df["G"]
     df["key"] = df["Player"].map(norm_name)
 
-    # Box Score (Level 1): per game, matched by name (accent- and suffix-blind)
-    if per_game is not None and len(per_game):
-        pg = per_game.copy()
-        if "Team" in pg.columns and pg["Team"].astype(str).str.contains("TM|TOT").any():
-            pg = _one_row_per_player(pg)                 # B-Ref: traded players' combined row
-        pg = pg.assign(key=pg["Player"].map(norm_name)).drop(columns=["Player", "Team"], errors="ignore")
-        df = df.merge(add_box_percentages(pg).drop_duplicates("key"), on="key", how="left")
+    # Box Score (Level 1): per 100 possessions, straight from the per-100 table above
+    for src, dst in BOX_COLS.items():
+        if src in df.columns:
+            df[dst] = df[src]
+    df = add_box_percentages(df)
 
     # Points created per assist: exact from NBA.com tracking when we have it
     if passing is not None and len(passing):
@@ -230,7 +215,7 @@ def summarize_player(table: dict, stats: dict) -> str:
         pts, reb, ast = (stats.get(k) for k in ("bs_pts", "bs_reb", "bs_ast"))
         if not (pts and reb and ast):
             return ""
-        text = f"{pts['display']} points, {reb['display']} rebounds and {ast['display']} assists a game."
+        text = f"{pts['display']} points, {reb['display']} rebounds and {ast['display']} assists per 100 possessions."
         graded = {k: v for k, v in stats.items() if v}
         if graded:
             best = max(graded, key=lambda k: graded[k]["percentile"])

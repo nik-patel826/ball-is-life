@@ -37,13 +37,25 @@ const rowsOf = d => d.rows || d.teams || [];
 // Escape text before putting it inside HTML (good habit for scraped data)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// Times in the visitor's own time zone: "8:00 PM EST" in New York, "5:00 PM PST" in LA.
+// Falls back to the Eastern text from the data if the browser can't read the time.
+// "2026-12-30 14:50 UTC" -> "Dec 30, 9:50 AM EST"
+function localStamp(s) {
+  try {
+    const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC$/.exec(s || "");
+    if (!m) return s || "";
+    const d = new Date(`${m[1]}T${m[2]}:00Z`);
+    return d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  } catch (e) { return s || ""; }
+}
+
 // ---- Static bits: meta line, legend ---------------------------------------
 const T = DATA.teams;
 function drawMeta() {
   const d = D();
   $("meta").textContent = isPlayers()
-    ? `${d.season} season · updated ${d.updated}${d.qualifier ? ` · players with ${d.qualifier}` : ""}`
-    : `${d.season} season · updated ${d.updated}`;
+    ? `${d.season} season · updated ${localStamp(d.updated)}${d.qualifier ? ` · players with ${d.qualifier}` : ""}`
+    : `${d.season} season · updated ${localStamp(d.updated)}`;
 }
 
 function drawSource(table) {
@@ -226,7 +238,7 @@ function teamNameHtml(t) {
 function nameCell(t, rank) {
   // Abbreviation badge shows until the logo / headshot loads (or forever, if it can't).
   const img = t.logo
-    ? `<img src="${esc(t.logo)}" alt="" onload="this.classList.add('loaded')" onerror="this.remove()">`
+    ? `<img src="${esc(t.logo)}" alt="" width="28" height="28" onload="this.classList.add('loaded')" onerror="this.remove()">`
     : "";
   // Hovering shows a plain-English summary for the table on screen
   const summary = (t.summary || {})[state.table];
@@ -254,7 +266,7 @@ function statBox(t, m) {
     const fewTrips = /playtypes/.test(state.table) && m.part === "ppp";
     const fewShots = m.key === "bs_3p_pct" || m.key === "bs_ft_pct";
     const why = fewTrips ? (isPlayers() ? "Not enough possessions to grade yet (needs 25+)" : "Not enough possessions to grade yet (needs about 8 games' worth of this play type)")
-      : fewShots ? "Not enough attempts to grade (needs 1+ a game)" : "No data";
+      : fewShots ? "Not enough attempts to grade (needs 2+ per 100 possessions)" : "No data";
     return `<span class="stat empty-stat${fewTrips || fewShots ? " too-few" : ""}" data-tip="${esc(`${t.team} · ${m.label}\n${why}`)}">${fewTrips || fewShots ? "Too few" : "–"}</span>`;
   }
   // The color always comes from the grade, so it never changes with the toggle.
@@ -291,6 +303,10 @@ function drawBody() {
     return;
   }
   const rows = sortedRows();
+  if (isPlayers()) {
+    const total = D().rows.length;
+    $("player-count").textContent = rows.length === total ? `Showing all ${total} players` : `Showing ${rows.length} of ${total} players`;
+  }
   if (!rows.length) {
     $("table-body").innerHTML = `<tr><td colspan="${cols.length + 1}" class="empty">No players match that filter.</td></tr>`;
     return;
@@ -437,9 +453,15 @@ function oneMetricTip(m) {
   if (m.historic_marks) {
     const good = m.higher_better ? "≥" : "≤", bad = m.higher_better ? "≤" : "≥";
     const hm = m.historic_marks;
-    marks = `<div class="marks"><span>Historic marks (vs league avg)</span>
-               <b>A+++</b> ${good} ${esc(hm["A+++"])} · <b>A++</b> ${good} ${esc(hm["A++"])}<br>
-               <b>F-</b> ${bad} ${esc(hm["F-"])} · <b>F--</b> ${bad} ${esc(hm["F--"])}</div>`;
+    // When the best (or worst) seasons of the last 20 all came in the last 10, the two marks are the
+    // same number: anyone that good is both, so we show it once and say why.
+    const top = hm["A+++"] === hm["A++"]
+      ? `<b>A+++</b> ${good} ${esc(hm["A+++"])} <i>(same as A++: the best seasons of the last 20 all came in the last 10)</i>`
+      : `<b>A+++</b> ${good} ${esc(hm["A+++"])} · <b>A++</b> ${good} ${esc(hm["A++"])}`;
+    const bottom = hm["F--"] === hm["F-"]
+      ? `<b>F--</b> ${bad} ${esc(hm["F--"])} <i>(same as F-: the worst seasons of the last 20 all came in the last 10)</i>`
+      : `<b>F-</b> ${bad} ${esc(hm["F-"])} · <b>F--</b> ${bad} ${esc(hm["F--"])}`;
+    marks = `<div class="marks"><span>Historic marks (vs league avg)</span>${top}<br>${bottom}</div>`;
   }
   return `<p>${esc(m.definition)}</p>${formula}<span class="dir ${m.higher_better ? "up" : "down"}">${dir}</span>${marks}`;
 }

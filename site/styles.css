@@ -855,3 +855,30 @@ th .nw { white-space: nowrap; }   /* keeps "(Non-RA)" on one line */
 
 /* "Too few": sample too small to grade (play types, 3P%/FT%) */
 .stat.too-few { font-size: 12px; font-style: italic; color: var(--muted); white-space: nowrap; }
+
+/* Team logos sit on a soft light circle, so dark logos (Spurs, Nets) show up on the dark background.
+   The 28px box is reserved before the logo loads, so the row doesn't jump. */
+.logo img.loaded { background: #ece9f2; border-radius: 50%; padding: 3px; box-sizing: border-box; }
+.logo.face img.loaded { background: none; padding: 0; }            /* player headshots stay as they are */
+
+/* Players: "Showing all 296 players" */
+.player-count { align-self: center; color: var(--muted); font-size: 13px; }
+
+/* 404 page */
+.not-found { max-width: 640px; margin: 80px auto 40px; padding: 0 20px; text-align: center; }
+.nf-code { font-family: "Quantico", sans-serif; font-size: 72px; font-weight: 700; color: var(--brand); margin: 0; line-height: 1; }
+.not-found h1 { font-family: "Quantico", sans-serif; font-size: 32px; margin: 8px 0 12px; }
+.nf-text { color: var(--muted); font-size: 18px; margin: 0 0 28px; }
+.nf-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.nf-links a { font-family: "Quantico", sans-serif; font-weight: 700; padding: 10px 18px; border: 1px solid var(--line);
+              border-radius: 10px; color: var(--text); text-decoration: none; }
+.nf-links a:hover { border-color: var(--brand); color: var(--brand-text); }
+
+/* Home page: tonight's top 2 games (the Schedule Level 2 cards) */
+.home-games { max-width: 1140px; margin: 8px auto 0; padding: 0 20px; text-align: left; }
+.home-games h3 { font-family: "Quantico", sans-serif; font-size: 20px; letter-spacing: .04em; text-transform: uppercase;
+                 text-align: center; margin: 0 0 14px; }
+.home-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.home-cards .game { margin: 0; }
+.home-all { display: block; text-align: center; margin-top: 14px; color: var(--brand-text); font-size: 16px; }
+@media (max-width: 900px) { .home-cards { grid-template-columns: 1fr; } }

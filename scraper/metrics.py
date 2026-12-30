@@ -352,51 +352,52 @@ IMPACT = {
 
 TABLES = [NEWBIE, SHOOTING, FOUR_FACTORS, QUADRANTS, PLAYTYPES]
 
-# Level 1 (players): Box Score. The one place on the site that's PER GAME (decided 12/29): it's the
-# familiar starting point, the numbers people see on TV. Everything is colored by grade; turnovers and
-# fouls flip (fewer is better). Shooting percentages need a minimum number of attempts to be graded.
+# Level 1 (players): Box Score. The familiar box score stats, but per 100 possessions like the
+# rest of the site (decided 12/30, switched from per game). Everything is colored by grade;
+# turnovers and fouls flip (fewer is better). Shooting percentages need a minimum number of attempts.
 BOX_SCORE = {
     "key": "box_score",
     "label": "Box Score",
     "level": 1,
     "next": "Want to know how much of the offense runs through a player, and how much it produces? Creators "
             "goes past points and assists.",
-    "blurb": "The numbers you know, per game: points, rebounds, assists, steals, blocks, turnovers, fouls and "
-             "shooting. Colored by where a player ranks among rotation players this season. Turnovers and fouls "
-             "flip, so fewer gets the better color.",
+    "blurb": "The numbers you know: points, rebounds, assists, steals, blocks, turnovers, fouls and shooting. "
+             "Per 100 possessions, like everything else here, so a guy on a fast team doesn't look better just "
+             "because his team plays faster. Colored by where a player ranks among rotation players this season. "
+             "Turnovers and fouls flip, so fewer gets the better color.",
     "default_sort": "bs_pts",
-    "source": "Basketball-Reference (per game)",
+    "source": "Basketball-Reference (per 100 possessions)",
     "metrics": [
-        {"key": "bs_pts", "label": "PTS", "sublabel": "per game", "plain": "scoring", "higher_better": True, "fmt": "{:.1f}",
-         "definition": "Points per game.", "formula": "total points ÷ games"},
-        {"key": "bs_reb", "label": "REB", "sublabel": "per game", "plain": "rebounding", "higher_better": True, "fmt": "{:.1f}",
-         "definition": "Rebounds per game, offense and defense together.", "formula": "total rebounds ÷ games"},
-        {"key": "bs_ast", "label": "AST", "sublabel": "per game", "plain": "passing", "higher_better": True, "fmt": "{:.1f}",
-         "definition": "Assists per game: passes that lead right to a made basket.", "formula": "total assists ÷ games"},
-        {"key": "bs_stl", "label": "STL", "sublabel": "per game", "plain": "steals", "higher_better": True, "fmt": "{:.1f}",
-         "definition": "Steals per game.", "formula": "total steals ÷ games"},
-        {"key": "bs_blk", "label": "BLK", "sublabel": "per game", "plain": "blocks", "higher_better": True, "fmt": "{:.1f}",
-         "definition": "Blocked shots per game.", "formula": "total blocks ÷ games"},
-        {"key": "bs_tov", "label": "TOV", "sublabel": "per game", "plain": "protecting the ball", "higher_better": False, "fmt": "{:.1f}",
-         "definition": "Turnovers per game. Fewer is better, so the colors flip. Guys who handle the ball a lot "
+        {"key": "bs_pts", "label": "PTS", "sublabel": "per 100", "plain": "scoring", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Points per 100 possessions.", "formula": "points ÷ possessions he was on the floor for × 100"},
+        {"key": "bs_reb", "label": "REB", "sublabel": "per 100", "plain": "rebounding", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Rebounds per 100 possessions, offense and defense together.", "formula": "rebounds ÷ possessions he was on the floor for × 100"},
+        {"key": "bs_ast", "label": "AST", "sublabel": "per 100", "plain": "passing", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Assists per 100 possessions: passes that lead right to a made basket.", "formula": "assists ÷ possessions he was on the floor for × 100"},
+        {"key": "bs_stl", "label": "STL", "sublabel": "per 100", "plain": "steals", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Steals per 100 possessions.", "formula": "steals ÷ possessions he was on the floor for × 100"},
+        {"key": "bs_blk", "label": "BLK", "sublabel": "per 100", "plain": "blocks", "higher_better": True, "fmt": "{:.1f}",
+         "definition": "Blocked shots per 100 possessions.", "formula": "blocks ÷ possessions he was on the floor for × 100"},
+        {"key": "bs_tov", "label": "TOV", "sublabel": "per 100", "plain": "protecting the ball", "higher_better": False, "fmt": "{:.1f}",
+         "definition": "Turnovers per 100 possessions. Fewer is better, so the colors flip. Guys who handle the ball a lot "
                        "turn it over more, so check Creators before calling a star careless.",
-         "formula": "total turnovers ÷ games"},
-        {"key": "bs_pf", "label": "PF", "sublabel": "per game", "plain": "avoiding fouls", "higher_better": False, "fmt": "{:.1f}",
-         "definition": "Personal fouls per game. Fewer is better, so the colors flip.", "formula": "total fouls ÷ games"},
+         "formula": "turnovers ÷ possessions he was on the floor for × 100"},
+        {"key": "bs_pf", "label": "PF", "sublabel": "per 100", "plain": "avoiding fouls", "higher_better": False, "fmt": "{:.1f}",
+         "definition": "Personal fouls per 100 possessions. Fewer is better, so the colors flip.", "formula": "fouls ÷ possessions he was on the floor for × 100"},
         {"key": "bs_fg_pct", "label": "FG%", "sublabel": "makes/att", "plain": "shooting", "higher_better": True, "fmt": "{:.1f}%",
-         "sub": ["bs_fgm", "bs_fga"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per game",
+         "sub": ["bs_fgm", "bs_fga"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per 100",
          "definition": "Share of his shots that go in (free throws not included). The small numbers are makes "
-                       "and attempts per game. Big men who live at the rim shoot a higher FG% than guards who shoot threes.",
+                       "and attempts per 100 possessions. Big men who live at the rim shoot a higher FG% than guards who shoot threes.",
          "formula": "FGM ÷ FGA"},
         {"key": "bs_3p_pct", "label": "3P%", "sublabel": "makes/att", "plain": "three-point shooting", "higher_better": True,
-         "fmt": "{:.1f}%", "sub": ["bs_3pm", "bs_3pa"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per game",
-         "min_col": "bs_3pa", "min_val": 1.0,
-         "definition": "Share of his threes that go in. Needs at least 1 attempt a game to get a color.",
+         "fmt": "{:.1f}%", "sub": ["bs_3pm", "bs_3pa"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per 100",
+         "min_col": "bs_3pa", "min_val": 2.0,
+         "definition": "Share of his threes that go in. Needs at least 2 attempts per 100 possessions (about 1 a game) to get a color.",
          "formula": "3PM ÷ 3PA"},
         {"key": "bs_ft_pct", "label": "FT%", "sublabel": "makes/att", "plain": "free throw shooting", "higher_better": True,
-         "fmt": "{:.1f}%", "sub": ["bs_ftm", "bs_fta"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per game",
-         "min_col": "bs_fta", "min_val": 1.0,
-         "definition": "Share of his free throws that go in. Needs at least 1 attempt a game to get a color.",
+         "fmt": "{:.1f}%", "sub": ["bs_ftm", "bs_fta"], "sub_fmt": "{:.1f}/{:.1f}", "sub_label": "made/attempted per 100",
+         "min_col": "bs_fta", "min_val": 2.0,
+         "definition": "Share of his free throws that go in. Needs at least 2 attempts per 100 possessions (about 1 a game) to get a color.",
          "formula": "FTM ÷ FTA"},
     ],
 }

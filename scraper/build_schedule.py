@@ -167,7 +167,8 @@ def rank_words(value: float, league: list[float], higher_first: bool, words=("mo
         return r, f"league {'high' if hi == 'most' else hi}"
     if r == n:
         return r, f"league {'low' if lo == 'fewest' else lo}"
-    return r, (f"{ordinal(r)} {hi}" if r <= n / 2 else f"{ordinal(n + 1 - r)} {lo}")
+    # "13th worst of 30", so it's clear what the rank is out of
+    return r, (f"{ordinal(r)} {hi} of {n}" if r <= n / 2 else f"{ordinal(n + 1 - r)} {lo} of {n}")
 
 
 def good_pct(value: float, league: list[float], higher_better: bool) -> float:
@@ -430,6 +431,8 @@ def build(games: list[dict], stats: dict, injuries: dict, stars_df, headshots: d
         comp = {k: round(v / 10, 1) for k, v in raw.items()}
         blend = sum(raw[k] * w for k, w in WEIGHTS.items())
         score = ranker.score(blend, g["id"], g["date_et"])
+        rank = score                               # before the Primetime cap / superstar bump
+        capped = False
         # Superstar floor (user decision 12/23): people tune in for these players whatever the spread
         sup_h = [x for x in hs_ if x.get("tier") == "superstar" and x["prob"] >= 0.5]
         sup_a = [x for x in as_ if x.get("tier") == "superstar" and x["prob"] >= 0.5]
@@ -438,6 +441,7 @@ def build(games: list[dict], stats: dict, injuries: dict, stars_df, headshots: d
         # Primetime needs two decent teams: a weak Quality bar caps the game at Worth it
         if score >= TIERS[0][0] and raw["quality"] < PRIMETIME_MIN_QUALITY:
             score = round(TIERS[0][0] - 0.1, 1)
+            capped = True
         if floor and score < floor:
             score = floor
             names = [x["name"].split(" ")[-1] for x in (sup_a + sup_h)]
@@ -454,7 +458,7 @@ def build(games: list[dict], stats: dict, injuries: dict, stars_df, headshots: d
             "spread": spread_text, "total": (odds or {}).get("total"),
             "margin": round(margin, 1) or 0.0, "margin_source": margin_src,
             "watch": {"score": score, "label": label(score), "components": comp, "stakes_why": st_why,
-                      "boost": boost},
+                      "boost": boost, "blend": round(blend / 10, 1), "rank": rank, "capped": capped},
             "matchups": matchups(h, a, teams),
         })
     ranker.save()

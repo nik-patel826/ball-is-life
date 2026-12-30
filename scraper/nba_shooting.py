@@ -73,18 +73,42 @@ def _params(season: str, measure: str) -> dict:
         "Division": "", "GameScope": "", "GameSegment": "", "ISTRound": "",
         "LastNGames": "0", "LeagueID": "00", "Location": "", "MeasureType": measure,
         "Month": "0", "OpponentTeamID": "0", "Outcome": "", "PORound": "0",
-        "PaceAdjust": "N", "PerMode": "Per100Possessions", "Period": "0", "PlayerExperience": "",
-        "PlayerPosition": "", "PlusMinus": "N", "Rank": "N", "Season": season,   # per 100 possessions
+        "PaceAdjust": "N", "PerMode": "Totals", "Period": "0", "PlayerExperience": "",
+        "PlayerPosition": "", "PlusMinus": "N", "Rank": "N", "Season": season,   # season totals (see below)
         "SeasonSegment": "", "SeasonType": "Regular Season", "ShotClockRange": "",
         "StarterBench": "", "TeamID": "0", "VsConference": "", "VsDivision": "",
     }
 
 
-def _get_json(season: str, measure: str, tries: int = 3) -> dict:
+# Why totals: NBA.com's own PerMode=Per100Possessions is broken on this endpoint (checked
+# 2026-12-30). It returned 94.2 restricted-area attempts per 100 for Houston when the real
+# number was 27.0 (841 attempts / 3,115 possessions). So we pull season totals and divide by
+# each team's possessions ourselves.
+TEAM_STATS_URL = "https://stats.nba.com/stats/leaguedashteamstats"
+
+
+def fetch_possessions(season: str) -> dict[int, float]:
+    """Team ID -> season possessions (NBA.com Advanced, totals)."""
+    params = {
+        "Conference": "", "DateFrom": "", "DateTo": "", "Division": "", "GameScope": "", "GameSegment": "",
+        "Height": "", "ISTRound": "", "LastNGames": "0", "LeagueID": "00", "Location": "",
+        "MeasureType": "Advanced", "Month": "0", "OpponentTeamID": "0", "Outcome": "", "PORound": "0",
+        "PaceAdjust": "N", "PerMode": "Totals", "Period": "0", "PlayerExperience": "", "PlayerPosition": "",
+        "PlusMinus": "N", "Rank": "N", "Season": season, "SeasonSegment": "", "SeasonType": "Regular Season",
+        "ShotClockRange": "", "StarterBench": "", "TeamID": "0", "TwoWay": "0", "VsConference": "",
+        "VsDivision": "",
+    }
+    payload = _get_json(season, "", url=TEAM_STATS_URL, params=params)
+    rs = payload["resultSets"][0]
+    i_id, i_poss = rs["headers"].index("TEAM_ID"), rs["headers"].index("POSS")
+    return {int(r[i_id]): float(r[i_poss]) for r in rs["rowSet"]}
+
+
+def _get_json(season: str, measure: str, tries: int = 3, url: str = API_URL, params: dict | None = None) -> dict:
     last_err = None
     for attempt in range(tries):
         try:
-            r = requests.get(API_URL, params=_params(season, measure), headers=HEADERS, timeout=30)
+            r = requests.get(url, params=params or _params(season, measure), headers=HEADERS, timeout=30)
             r.raise_for_status()
             return r.json()
         except Exception as err:  # noqa: BLE001 - retry on anything, report the last error
@@ -93,7 +117,7 @@ def _get_json(season: str, measure: str, tries: int = 3) -> dict:
     raise RuntimeError(f"NBA.com stats API failed for MeasureType={measure}: {last_err}")
 
 
-def parse_shot_locations(payload: dict) -> pd.DataFrame:
+def parse_shot_locations(payload: dict, possessions: dict[int, float] | None = None) -> pd.DataFrame:
     """Turn the API's JSON into one row per team: <zone>_fgm, <zone>_fga, <zone>_pct.
 
     The response looks like:
@@ -113,9 +137,10 @@ def parse_shot_locations(payload: dict) -> pd.DataFrame:
     for raw in rs["rowSet"]:
         team_id = int(raw[0])
         row = {"Team": TEAM_NAME_BY_ID.get(team_id, raw[1])}
+        per100 = 100 / possessions[team_id] if possessions else 1.0   # totals -> per 100 possessions
         for key, zone in ZONES:
             i = skip + 3 * zone_names.index(zone)
-            fgm, fga, pct = raw[i], raw[i + 1], raw[i + 2]
+            fgm, fga, pct = raw[i] * per100, raw[i + 1] * per100, raw[i + 2]
             row[f"{key}_fgm"] = fgm
             row[f"{key}_fga"] = fga
             row[f"{key}_pct"] = pct
@@ -126,9 +151,11 @@ def parse_shot_locations(payload: dict) -> pd.DataFrame:
 def fetch_shooting(season_end_year: int) -> pd.DataFrame:
     """Both sides of the floor, merged: off_<zone>_* and def_<zone>_* columns."""
     season = season_string(season_end_year)
-    off = parse_shot_locations(_get_json(season, "Base")).add_prefix("off_")
+    poss = fetch_possessions(season)      # opponents use about the same number of possessions
     time.sleep(1)  # be polite between calls
-    opp = parse_shot_locations(_get_json(season, "Opponent")).add_prefix("def_")
+    off = parse_shot_locations(_get_json(season, "Base"), poss).add_prefix("off_")
+    time.sleep(1)
+    opp = parse_shot_locations(_get_json(season, "Opponent"), poss).add_prefix("def_")
     off = off.rename(columns={"off_Team": "Team"})
     opp = opp.rename(columns={"def_Team": "Team"})
     return off.merge(opp, on="Team")

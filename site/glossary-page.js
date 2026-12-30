@@ -62,14 +62,14 @@ const CONCEPTS = [
   // ---- How it's built (methods). Shown in their own color so they read differently from the terms.
   { cat: "methods", title: "How Watchability is calculated", aka: "watchability formula, weights, method, superstar floor, primetime",
     paras: [
-      "Every game gets four bars, each 0 to 100:",
+      "Every game gets four bars, each 0 to 10:",
       "• Excitement: how dramatic it should be, from the spread (see the next entry). This part is learned.",
       "• Quality: are both teams actually good? Half each team's Net Rating rank, half its record rank.",
       "• Stars: 60% the best star who's playing, 40% how many stars are playing. Each star counts by his chance to play after the injury report.",
-      "• Stakes: playoffs, Play-In and NBA Cup knockouts are 100, Cup group games 70, and late-season standings races in between.",
+      "• Stakes: playoffs, Play-In and NBA Cup knockouts are 10, Cup group games 7, and late-season standings races in between.",
       "What the model learned vs. what I decided: when I let a model pick the weights to predict how dramatic games actually got, it put about 98% on Excitement and almost nothing on Quality or Stakes. A close game is dramatic no matter who's playing. But worth watching isn't only drama. A close game between two lottery teams isn't must-see TV. So the weights are my call: Excitement 25%, Quality 35%, Stars 30%, Stakes 10%. Stars got bumped up because people tune in for players.",
-      "Two more rules of mine: one superstar playing (All-NBA in the last two seasons) lifts a game to at least 4 (Background), and one on each side lifts it to at least 6 (Worth it). Primetime needs two decent teams, so if Quality is under 50 the game tops out at 7.9.",
-      "The final score is a rank: a 7 means the blend beats 70% of every game since 2015-16. Tiers: 8+ Primetime, 6+ Worth it, 4+ Background, 2+ Skip, under 2 Why?",
+      "Two more rules of mine: one superstar playing (All-NBA in the last two seasons) lifts a game to at least 4 (Background), and one on each side lifts it to at least 6 (Worth it). Primetime needs two decent teams, so if Quality is under 5 the game tops out at 7.9.",
+      "The final score is not the weighted average of the bars. It's a rank: the blend gets compared with every game since 2015-16, so a 7.0 means it beats 70% of them. That's why the weighted bars and the score don't match. Hover the score on any game to see its rank. Tiers: 8+ Primetime, 6+ Worth it, 4+ Background, 2+ Skip, under 2 Why?",
     ],
     where: [["Schedule · Level 2 Watchability", "schedule.html#watch"]] },
   { cat: "methods", title: "How Excitement is calculated (win probability and WPA)", aka: "excitement model, win probability, WPA, win probability added, excitement index, logistic regression, method",

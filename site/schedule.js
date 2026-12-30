@@ -11,12 +11,34 @@
 // ---------------------------------------------------------------------------
 
 const S = window.SCHEDULE || { available: false, games: [] };
+// The home page shows the day's top Watchability games with these same cards (index.html)
+const HOME = !!document.getElementById("home-games");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// Times in the visitor's own time zone: "8:00 PM EST" in New York, "5:00 PM PST" in LA.
+// Falls back to the Eastern text from the data if the browser can't read the time.
+function localTime(iso, fallback) {
+  try {
+    if (!iso) return fallback || "";
+    const d = new Date(iso);
+    if (isNaN(d)) return fallback || "";
+    return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  } catch (e) { return fallback || ""; }
+}
+// "2026-12-30 14:50 UTC" -> "Dec 30, 9:50 AM EST"
+function localStamp(s) {
+  try {
+    const m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) UTC$/.exec(s || "");
+    if (!m) return s || "";
+    const d = new Date(`${m[1]}T${m[2]}:00Z`);
+    return d.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  } catch (e) { return s || ""; }
+}
+
 const LEVELS = [
   { key: "games", level: 1, label: "Games",
-    blurb: "Every game on the slate, with tip-off time (Eastern) and where to watch. National TV shows up first; otherwise you get each team's local channel, and League Pass covers the rest.",
+    blurb: "Every game on the slate, with tip-off time (in your time zone) and where to watch. National TV shows up first; otherwise you get each team's local channel, and League Pass covers the rest.",
     next: "Which of these is actually worth watching? Watchability scores every game from 0 to 10." },
   { key: "watch", level: 2, label: "Watchability",
     blurb: "How worth watching each game is, out of 10. It mixes Excitement (how close it should be, 25%), Quality (are both teams actually good, 35%), Stars (who's playing tonight, 30%) and Stakes (10%). An 8 means it beats 80% of games since 2015-16. A superstar playing bumps any game to at least Background, and Primetime needs two decent teams.",
@@ -39,13 +61,14 @@ const state = {
 };
 
 // ---- Header bits ------------------------------------------------------------
-$("meta").textContent = S.available
-  ? `Today + the next 7 days · updated ${S.updated}`
-  : "Schedule data isn't loaded yet.";
-
-$("level-tabs").innerHTML = LEVELS
-  .map(l => `<button type="button" role="tab" data-level="${l.key}"><span class="lvl">${l.level}</span>${l.label}</button>`)
-  .join("");
+if (!HOME) {
+  $("meta").textContent = S.available
+    ? `Today + the next 7 days · updated ${localStamp(S.updated)}`
+    : "Schedule data isn't loaded yet.";
+  $("level-tabs").innerHTML = LEVELS
+    .map(l => `<button type="button" role="tab" data-level="${l.key}"><span class="lvl">${l.level}</span>${l.label}</button>`)
+    .join("");
+}
 
 function drawDates() {
   $("dates").innerHTML = dates.map(d => {
@@ -71,7 +94,7 @@ function drawMyNext() {
   if (!g) { el.textContent = "No games in the next 7 days."; return; }
   const home = MyTeam.is(g.home.team), opp = home ? g.away : g.home;
   const day = g.date === todayET ? "Today" : new Date(g.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric", timeZone: "UTC" });
-  el.innerHTML = `Next: <button type="button" data-goto="${g.date}">${esc(day)} ${home ? "vs" : "@"} ${esc(opp.abbr)}${g.time ? ` · ${esc(g.time)}` : ""}</button>`;
+  el.innerHTML = `Next: <button type="button" data-goto="${g.date}">${esc(day)} ${home ? "vs" : "@"} ${esc(opp.abbr)}${g.time ? ` · ${esc(localTime(g.tip, g.time))}` : ""}</button>`;
 }
 
 // ---- Shared pieces ------------------------------------------------------------
@@ -105,6 +128,19 @@ function tvBlock(g) {
   return `<span class="muted noline">Channel<br>not listed</span>`;
 }
 
+// The score is a rank, not the average of the bars, so its tooltip says how it got there.
+function scoreTip(g) {
+  const w = g.watch, lines = [`Watchability ${w.score.toFixed(1)} · ${w.label}`];
+  if (w.blend != null && w.rank != null) {
+    lines.push(`The bars, weighted 25/35/30/10, come to ${w.blend.toFixed(1)}. That beats ${Math.round(w.rank * 10)}% of every game since 2015-16, so it ranks ${w.rank.toFixed(1)}.`);
+    if (w.capped) lines.push(`Capped at 7.9: Primetime needs Quality of 5 or better, and this one is ${w.components.quality.toFixed(1)}.`);
+    if (w.boost) lines.push(`Bumped up to ${w.score.toFixed(1)}: ${w.boost}.`);
+  } else {
+    lines.push("A rank against every game since 2015-16, not the average of the bars.");
+  }
+  return lines.join("\n");
+}
+
 // Level 2 adds the watchability score on the left.
 function cardHead(g, withScore, showTv) {
   const team = (t, home) => `<div class="trow">${home ? `<span class="at">@</span>` : `<span class="at"></span>`}${logo(t)}
@@ -115,13 +151,13 @@ function cardHead(g, withScore, showTv) {
   let score = "";
   if (withScore) {
     const [bg, fg] = LABEL_COLORS[g.watch.label];
-    score = `<div class="score" style="background:${bg};color:${fg}"><b>${g.watch.score.toFixed(1)}</b><span>${g.watch.label}</span></div>`;
+    score = `<div class="score" style="background:${bg};color:${fg}" data-tip="${esc(scoreTip(g))}"><b>${g.watch.score.toFixed(1)}</b><span>${g.watch.label}</span></div>`;
   }
   return `<header class="ghead">${score}
       <div class="mu">${team(g.away, false)}${team(g.home, true)}</div>
       <div class="line">${line}</div>
     </header>
-    <div class="gmeta"><span class="time">${esc(g.state === "pre" ? g.time : g.status || g.time)}</span>${tags(g)}</div>`;
+    <div class="gmeta"><span class="time">${esc(g.state === "pre" ? localTime(g.tip, g.time) : g.status || localTime(g.tip, g.time))}</span>${tags(g)}</div>`;
 }
 
 // ---- Level 1: Games -------------------------------------------------------------
@@ -261,22 +297,41 @@ function render() {
   }
 }
 
-MyTeam.mount($("my-team"));
-window.addEventListener("myteamchange", () => render());
-$("my-next").addEventListener("click", e => {
-  const b = e.target.closest("button[data-goto]");
-  if (b) { state.date = b.dataset.goto; render(); }
-});
-$("level-tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.level = b.dataset.level; render(); } });
-$("next-level").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  state.level = b.dataset.level; render();
-  $("level-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
-});
-$("mviews").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.mview = b.dataset.view; render(); } });
-$("dates").addEventListener("click", e => { const b = e.target.closest("button:not([disabled])"); if (b) { state.date = b.dataset.date; render(); } });
+// ---- Home page: the day's top 2 games by Watchability, as Level 2 cards -----------
+function drawHome() {
+  const box = $("home-games");
+  const upcoming = d => gamesOn(d).filter(g => g.state !== "post");
+  const day = S.available && dates.find(d => upcoming(d).length);
+  if (!day) return;                                   // nothing to show: the section stays hidden
+  const top = [...upcoming(day)].sort((a, b) => b.watch.score - a.watch.score).slice(0, 2);
+  const when = day === todayET ? "Tonight's best games"
+    : `Best games on ${new Date(day + "T12:00:00Z").toLocaleDateString([], { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" })}`;
+  box.innerHTML = `<h3>${esc(when)}</h3>
+    <div class="home-cards">${top.map(watchCard).join("")}</div>
+    <a class="home-all" href="schedule.html#watch">Every game, ranked by Watchability →</a>`;
+  box.hidden = false;
+}
 
-render();
+if (HOME) {
+  drawHome();
+} else {
+  MyTeam.mount($("my-team"));
+  window.addEventListener("myteamchange", () => render());
+  $("my-next").addEventListener("click", e => {
+    const b = e.target.closest("button[data-goto]");
+    if (b) { state.date = b.dataset.goto; render(); }
+  });
+  $("level-tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.level = b.dataset.level; render(); } });
+  $("next-level").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    state.level = b.dataset.level; render();
+    $("level-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("mviews").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { state.mview = b.dataset.view; render(); } });
+  $("dates").addEventListener("click", e => { const b = e.target.closest("button:not([disabled])"); if (b) { state.date = b.dataset.date; render(); } });
 
-// Explainer folds: open on desktop, folded on phones (same as Statistics)
-document.querySelectorAll("details.fold").forEach(d => { if (window.matchMedia("(min-width: 641px)").matches) d.open = true; });
+  render();
+
+  // Explainer folds: open on desktop, folded on phones (same as Statistics)
+  document.querySelectorAll("details.fold").forEach(d => { if (window.matchMedia("(min-width: 641px)").matches) d.open = true; });
+}
