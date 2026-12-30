@@ -287,8 +287,7 @@ function drawBody() {
   if (!table.available) {
     // No data yet (e.g. the source couldn't be reached and nothing is cached)
     $("table-body").innerHTML = `<tr><td colspan="${cols.length + 1}" class="empty">
-      ${esc(table.label)} numbers aren't loaded yet. Run <code>python scraper/scrape_stats.py</code>
-      on your computer to pull them from ${esc(table.source)}.</td></tr>`;
+      ${esc(table.label)} is taking a quick break. It'll be back with the next daily update.</td></tr>`;
     return;
   }
   const rows = sortedRows();

@@ -240,7 +240,7 @@ function render() {
   let games = gamesOn(state.date);
   drawViews(games);
   if (!S.available) {
-    $("games").innerHTML = `<p class="empty-card">Games load when you run <code>python scraper/build_schedule.py</code> on your computer.</p>`;
+    $("games").innerHTML = `<p class="empty-card">The schedule is taking a quick break. It'll be back with the next daily update.</p>`;
   } else if (!games.length) {
     $("games").innerHTML = `<p class="empty-card">No games scheduled in the next 7 days.</p>`;
   } else {

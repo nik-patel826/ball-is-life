@@ -58,7 +58,8 @@ def _side(metrics, stats, best_tpl, worst_tpl, even_tpl) -> str:
 
 def summarize(table: dict, stats: dict) -> str:
     # Neutral "how often" tiers (e.g. play type frequency) aren't grades, so leave them out
-    metrics = [m for m in table["metrics"] if not m.get("role")]
+    # Play types with too few trips to grade (blank) are skipped too
+    metrics = [m for m in table["metrics"] if not m.get("role") and stats.get(m["key"])]
     if table["key"] == "newbie":
         off, de, net = (band(stats[k]["grade"]) for k in ("ortg", "drtg", "nrtg"))
         ends = f"{off.capitalize()} on both ends" if off == de else f"{off.capitalize()} offense, {de} defense"

@@ -206,6 +206,8 @@ def espn_logos(season: int, offline: bool) -> dict[str, str]:
 
 
 ESPN_LOGOS: dict[str, str] = {}
+# Team play-type points-per-trip columns (the ones allowed to be blank when a sample is too small)
+PLAYTYPE_KEYS = {m["key"] for t in TABLES if t["key"] == "playtypes" for m in t["metrics"] if m.get("part") == "ppp"}
 
 
 def build_payload(df: pd.DataFrame, season: int, source: str,
@@ -219,14 +221,27 @@ def build_payload(df: pd.DataFrame, season: int, source: str,
             df = df.merge(extra.drop(columns=["pulled"], errors="ignore"), on="Team", how="left")
     history = history or History(season)
 
-    # A table is "available" only if every one of its columns has data
-    available = {
-        t["key"]: all(m["key"] in df and df[m["key"]].notna().all() for m in t["metrics"])
-        for t in TABLES
-    }
+    # A table is "available" only if every one of its columns has data. Exception: a team play type's
+    # points-per-trip box can be blank on purpose (too few trips to grade yet, see playtypes.py), as
+    # long as most teams have one.
+    def has_data(m: dict) -> bool:
+        if m["key"] not in df:
+            return False
+        col = df[m["key"]]
+        if m.get("part") == "ppp" and m.get("pair") and str(m["key"]).startswith(("off_", "def_")) \
+                and m["key"] in PLAYTYPE_KEYS:
+            return col.notna().sum() >= len(df) // 2
+        return col.notna().all()
+    available = {t["key"]: all(has_data(m) for m in t["metrics"]) for t in TABLES}
     all_metrics = [m for t in TABLES if available[t["key"]] for m in t["metrics"]]
 
-    pct_cols = {m["key"] + "__pct": percentile(df[m["key"]], m["higher_better"]) for m in all_metrics}
+    def pct_of(m: dict) -> pd.Series:       # percentiles among teams that have a number
+        col = df[m["key"]]
+        out = pd.Series(float("nan"), index=df.index)
+        ok = col.notna()
+        out[ok] = percentile(col[ok], m["higher_better"]).values
+        return out
+    pct_cols = {m["key"] + "__pct": pct_of(m) for m in all_metrics}
     df = pd.concat([df, pd.DataFrame(pct_cols, index=df.index)], axis=1)
 
     # Four Factors contender check (badge + hover checklist), see contenders.py
@@ -237,6 +252,9 @@ def build_payload(df: pd.DataFrame, season: int, source: str,
         abbr, team_id = TEAMS.get(row["Team"], (row["Team"][:3].upper(), None))
         stats = {}
         for m in all_metrics:
+            if pd.isna(row[m["key"]]):          # too few trips to grade yet: the site shows "Too few"
+                stats[m["key"]] = None
+                continue
             value = float(row[m["key"]])
             pct = float(row[m["key"] + "__pct"])
             gi = grade_index(pct)
